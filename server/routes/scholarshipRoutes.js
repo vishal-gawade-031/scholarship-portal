@@ -1,0 +1,22 @@
+const express = require('express');
+const router = express.Router();
+const {
+  getAllScholarships,
+  getScholarshipById,
+  checkEligibility,
+  createScholarship,
+  updateScholarship,
+  deleteScholarship,
+} = require('../controllers/scholarshipController');
+const { protect } = require('../middleware/authMiddleware');
+const { authorize } = require('../middleware/roleMiddleware');
+
+router.get('/', getAllScholarships);
+router.post('/check-eligibility', checkEligibility);
+router.get('/:id', getScholarshipById);
+
+router.post('/', protect, authorize('admin', 'super_admin'), createScholarship);
+router.put('/:id', protect, authorize('admin', 'super_admin'), updateScholarship);
+router.delete('/:id', protect, authorize('admin', 'super_admin'), deleteScholarship);
+
+module.exports = router;

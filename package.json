@@ -1,0 +1,22 @@
+{
+  "name": "integrated-scholarship-management-system-for-tribal-students",
+  "version": "1.0.0",
+  "description": "Integrated Scholarship Management System for Tribal Students - Ministry of Tribal Affairs (MCA Final Year Project)",
+  "scripts": {
+    "server": "cd server && npm run dev",
+    "client": "cd client && npm run dev",
+    "seed": "cd server && npm run seed",
+    "install:all": "cd server && npm install && cd ../client && npm install",
+    "build:client": "cd client && npm run build"
+  },
+  "keywords": [
+    "tribal-scholarship",
+    "e-governance",
+    "education",
+    "scheduled-tribes",
+    "dbt",
+    "mca-project"
+  ],
+  "author": "MCA Final Year Project",
+  "license": "MIT"
+}
