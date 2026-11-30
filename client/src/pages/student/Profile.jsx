@@ -1,49 +1,68 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { updateStudentProfile } from '../../store/slices/authSlice';
 import {
   User,
   ShieldCheck,
-  Building,
   CreditCard,
   GraduationCap,
   Save,
   CheckCircle2,
-  AlertCircle,
-  FileText,
-  MapPin,
 } from 'lucide-react';
+import IncomeVerificationWidget from '../../components/common/IncomeVerificationWidget';
+
+const buildProfileForm = (user) => {
+  const profile = user?.profile || {};
+  return {
+    name: user?.name || '',
+    mobile: user?.mobile || '',
+    subTribe: profile?.subTribe || '',
+    aadhaarNumber: profile?.aadhaarNumber || '',
+    casteCertificateNo: profile?.casteCertificateNo || '',
+    casteCertificateIssuingAuthority: profile?.casteCertificateIssuingAuthority || '',
+    fatherName: profile?.fatherName || '',
+    motherName: profile?.motherName || '',
+    familyAnnualIncome: profile?.familyAnnualIncome || 0,
+    incomeCertificateNo: profile?.incomeCertificateNo || '',
+    rdNumber: profile?.rdNumber || '',
+    incomeVerificationMethod: profile?.incomeVerificationMethod || 'Pending',
+    incomeVerified: Boolean(profile?.incomeVerified),
+    domicileState: user?.state || '',
+    domicileDistrict: user?.district || '',
+    addressLine: profile?.currentAddress?.addressLine || '',
+    courseName: profile?.currentEnrollment?.courseName || '',
+    institutionName: profile?.currentEnrollment?.institutionName || '',
+    rollNumber: profile?.currentEnrollment?.rollNumber || '',
+    currentYearOrSemester: profile?.currentEnrollment?.currentYearOrSemester || '',
+    accountHolderName: profile?.bankDetails?.accountHolderName || user?.name || '',
+    accountNumber: profile?.bankDetails?.accountNumber || '',
+    ifscCode: profile?.bankDetails?.ifscCode || '',
+    bankName: profile?.bankDetails?.bankName || '',
+  };
+};
 
 export default function StudentProfile() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
-  const profile = user?.profile || {};
 
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [formData, setFormData] = useState({
-    name: user?.name || '',
-    mobile: user?.mobile || '',
-    subTribe: profile?.subTribe || 'Gond',
-    aadhaarNumber: profile?.aadhaarNumber || 'XXXX-XXXX-9842',
-    casteCertificateNo: profile?.casteCertificateNo || 'MP/ST/2023/88921',
-    casteCertificateIssuingAuthority:
-      profile?.casteCertificateIssuingAuthority || 'Sub-Divisional Magistrate (SDM), Bhopal',
-    fatherName: profile?.fatherName || 'Mangal Gond',
-    motherName: profile?.motherName || 'Sunita Gond',
-    familyAnnualIncome: profile?.familyAnnualIncome || 120000,
-    incomeCertificateNo: profile?.incomeCertificateNo || 'INC/MP/2025/11029',
-    domicileState: user?.state || 'Madhya Pradesh',
-    domicileDistrict: user?.district || 'Bhopal',
-    addressLine: profile?.currentAddress?.addressLine || 'Tribal Boys Hostel, MANIT Campus, Near Gate 2',
-    courseName: profile?.currentEnrollment?.courseName || 'Bachelor of Technology (Computer Science)',
-    institutionName: profile?.currentEnrollment?.institutionName || 'Maulana Azad National Institute of Technology (MANIT)',
-    rollNumber: profile?.currentEnrollment?.rollNumber || '231110048',
-    currentYearOrSemester: profile?.currentEnrollment?.currentYearOrSemester || 'Year 3 (Semester 5)',
-    accountHolderName: profile?.bankDetails?.accountHolderName || user?.name || 'Rahul Gond',
-    accountNumber: profile?.bankDetails?.accountNumber || '38920192831',
-    ifscCode: profile?.bankDetails?.ifscCode || 'SBIN0001608',
-    bankName: profile?.bankDetails?.bankName || 'State Bank of India',
-  });
+  const [formData, setFormData] = useState(() => buildProfileForm(user));
+
+  // Re-sync cleanly whenever a different user logs in
+  useEffect(() => {
+    setFormData(buildProfileForm(user));
+  }, [user?._id]);
+
+  const handleIncomeVerified = (v) => {
+    setFormData((prev) => ({
+      ...prev,
+      familyAnnualIncome: v.annualIncome,
+      rdNumber: v.rdNumber || '',
+      incomeCertificateNo: v.certificateNo || prev.incomeCertificateNo,
+      incomeVerificationMethod: v.method || 'RD Number',
+      incomeVerified: true,
+    }));
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -64,6 +83,9 @@ export default function StudentProfile() {
           motherName: formData.motherName,
           familyAnnualIncome: formData.familyAnnualIncome,
           incomeCertificateNo: formData.incomeCertificateNo,
+          rdNumber: formData.rdNumber,
+          incomeVerificationMethod: formData.incomeVerificationMethod,
+          incomeVerified: formData.incomeVerified,
           domicileState: formData.domicileState,
           domicileDistrict: formData.domicileDistrict,
           currentAddress: {
@@ -153,12 +175,13 @@ export default function StudentProfile() {
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Aadhaar (Last 4 digits)</label>
+              <label className="block font-semibold text-slate-700 mb-1">Aadhaar Number</label>
               <input
                 type="text"
-                disabled
                 value={formData.aadhaarNumber}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-500"
+                onChange={(e) => setFormData({ ...formData, aadhaarNumber: e.target.value })}
+                placeholder="XXXX-XXXX-0000"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
               />
             </div>
 
@@ -204,13 +227,15 @@ export default function StudentProfile() {
               />
             </div>
 
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Family Annual Income (₹)</label>
-              <input
-                type="number"
-                value={formData.familyAnnualIncome}
-                onChange={(e) => setFormData({ ...formData, familyAnnualIncome: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
+            <div className="sm:col-span-3">
+              <IncomeVerificationWidget
+                annualIncome={formData.familyAnnualIncome}
+                rdNumber={formData.rdNumber}
+                certificateNo={formData.incomeCertificateNo}
+                verificationMethod={formData.incomeVerificationMethod}
+                incomeVerified={formData.incomeVerified}
+                endpoint="/documents/verify-income"
+                onVerified={handleIncomeVerified}
               />
             </div>
           </div>

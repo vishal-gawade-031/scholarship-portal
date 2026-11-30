@@ -21,6 +21,63 @@ import {
   FileCheck,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import IncomeVerificationWidget from '../../components/common/IncomeVerificationWidget';
+
+const buildInitialApplicationForm = (user, initialSchemeId) => {
+  const profile = user?.profile || {};
+  return {
+    fullName: user?.name || '',
+    dob: profile?.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : '',
+    gender: profile?.gender || 'Male',
+    category: 'ST',
+    subTribe: profile?.subTribe || 'Gond',
+    casteCertificateNo: profile?.casteCertificateNo || '',
+    aadhaarLast4: profile?.aadhaarNumber ? profile.aadhaarNumber.slice(-4) : '',
+    fatherName: profile?.fatherName || '',
+    motherName: profile?.motherName || '',
+
+    email: user?.email || '',
+    mobile: user?.mobile || '',
+    addressLine: profile?.currentAddress?.addressLine || '',
+    district: user?.district || profile?.domicileDistrict || '',
+    state: user?.state || profile?.domicileState || '',
+    pincode: profile?.currentAddress?.pincode || '',
+
+    educationLevel: 'Undergraduate',
+    institutionName: profile?.currentEnrollment?.institutionName || '',
+    institutionCode: '',
+    courseName: profile?.currentEnrollment?.courseName || '',
+    currentYearOrSemester: profile?.currentEnrollment?.currentYearOrSemester || '',
+    rollNumber: profile?.currentEnrollment?.rollNumber || '',
+    previousCourse: '',
+    previousPercentage: '',
+    passingYear: '',
+
+    annualIncome: profile?.familyAnnualIncome || 0,
+    incomeCertificateNo: profile?.incomeCertificateNo || '',
+    rdNumber: profile?.rdNumber || '',
+    incomeVerificationMethod: profile?.incomeVerificationMethod || 'Pending',
+    incomeVerified: Boolean(profile?.incomeVerified),
+    isBPL: Boolean(profile?.isBPLorEWS),
+    fatherOccupation: '',
+    motherOccupation: '',
+
+    accountHolderName: profile?.bankDetails?.accountHolderName || user?.name || '',
+    accountNumber: profile?.bankDetails?.accountNumber || '',
+    ifscCode: profile?.bankDetails?.ifscCode || '',
+    bankName: profile?.bankDetails?.bankName || '',
+    branchName: profile?.bankDetails?.branchName || '',
+    isAadhaarLinked: Boolean(profile?.bankDetails?.isAadhaarLinked),
+
+    scholarshipId: initialSchemeId,
+
+    casteCertUploaded: false,
+    incomeCertUploaded: false,
+    marksheetUploaded: false,
+    bonafideUploaded: false,
+    passbookUploaded: false,
+  };
+};
 
 export default function ApplicationForm() {
   const [searchParams] = useSearchParams();
@@ -30,7 +87,6 @@ export default function ApplicationForm() {
 
   const { user } = useSelector((state) => state.auth);
   const { items: scholarships } = useSelector((state) => state.scholarships);
-  const profile = user?.profile || {};
 
   const [currentStep, setCurrentStep] = useState(1);
   const [applicationId, setApplicationId] = useState(null);
@@ -38,63 +94,14 @@ export default function ApplicationForm() {
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    // Step 1: Personal
-    fullName: user?.name || '',
-    dob: profile?.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : '2003-08-15',
-    gender: profile?.gender || 'Male',
-    category: 'ST',
-    subTribe: profile?.subTribe || 'Gond',
-    casteCertificateNo: profile?.casteCertificateNo || 'MP/ST/2023/88921',
-    aadhaarLast4: profile?.aadhaarNumber ? profile.aadhaarNumber.slice(-4) : '9842',
-    fatherName: profile?.fatherName || 'Mangal Gond',
-    motherName: profile?.motherName || 'Sunita Gond',
+  const [formData, setFormData] = useState(() => buildInitialApplicationForm(user, initialSchemeId));
 
-    // Step 2: Contact
-    email: user?.email || '',
-    mobile: user?.mobile || '9754128930',
-    addressLine: profile?.currentAddress?.addressLine || 'Tribal Boys Hostel, MANIT Campus, Near Gate 2',
-    district: user?.district || 'Bhopal',
-    state: user?.state || 'Madhya Pradesh',
-    pincode: '462003',
-
-    // Step 3: Academic
-    educationLevel: 'Undergraduate',
-    institutionName: 'Maulana Azad National Institute of Technology (MANIT)',
-    institutionCode: 'AISHE-U-0284',
-    courseName: 'Bachelor of Technology (Computer Science)',
-    currentYearOrSemester: 'Year 3 (Semester 5)',
-    rollNumber: '231110048',
-    previousCourse: '12th Higher Secondary',
-    previousPercentage: 82.0,
-    passingYear: 2022,
-
-    // Step 4: Family
-    annualIncome: profile?.familyAnnualIncome || 120000,
-    incomeCertificateNo: profile?.incomeCertificateNo || 'INC/MP/2025/11029',
-    isBPL: true,
-    fatherOccupation: 'Cultivator / Farmer',
-    motherOccupation: 'Homemaker',
-
-    // Step 5: Bank
-    accountHolderName: profile?.bankDetails?.accountHolderName || user?.name || 'Rahul Gond',
-    accountNumber: profile?.bankDetails?.accountNumber || '38920192831',
-    ifscCode: profile?.bankDetails?.ifscCode || 'SBIN0001608',
-    bankName: profile?.bankDetails?.bankName || 'State Bank of India',
-    branchName: 'MANIT Campus Branch Bhopal',
-    isAadhaarLinked: true,
-
-    // Step 6: Scholarship
-    scholarshipId: initialSchemeId,
-
-    // Step 7: Documents checklist
-    casteCertUploaded: true,
-    incomeCertUploaded: true,
-    marksheetUploaded: true,
-    bonafideUploaded: true,
-    passbookUploaded: true,
-  });
+  // Reset form cleanly whenever logged-in user changes
+  useEffect(() => {
+    setApplicationId(null);
+    setCurrentStep(1);
+    setFormData(buildInitialApplicationForm(user, initialSchemeId));
+  }, [user?._id, initialSchemeId]);
 
   useEffect(() => {
     dispatch(fetchScholarships());
@@ -160,6 +167,9 @@ export default function ApplicationForm() {
           familyDetails: {
             annualIncome: formData.annualIncome,
             incomeCertificateNo: formData.incomeCertificateNo,
+            rdNumber: formData.rdNumber,
+            incomeVerificationMethod: formData.incomeVerificationMethod,
+            incomeVerified: formData.incomeVerified,
             isBPL: formData.isBPL,
             fatherOccupation: formData.fatherOccupation,
             motherOccupation: formData.motherOccupation,
@@ -618,47 +628,47 @@ export default function ApplicationForm() {
               <p className="text-xs text-slate-500">Government revenue certified income information.</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Total Family Annual Income (₹)</label>
-                <input
-                  type="number"
-                  required
-                  value={formData.annualIncome}
-                  onChange={(e) => setFormData({ ...formData, annualIncome: Number(e.target.value) })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
-                />
-              </div>
+            <div className="space-y-5 text-xs">
+              <IncomeVerificationWidget
+                annualIncome={formData.annualIncome}
+                rdNumber={formData.rdNumber}
+                certificateNo={formData.incomeCertificateNo}
+                verificationMethod={formData.incomeVerificationMethod}
+                incomeVerified={formData.incomeVerified}
+                endpoint="/documents/verify-income"
+                onVerified={(v) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    annualIncome: v.annualIncome,
+                    rdNumber: v.rdNumber || '',
+                    incomeCertificateNo: v.certificateNo || prev.incomeCertificateNo,
+                    incomeVerificationMethod: v.method || 'RD Number',
+                    incomeVerified: true,
+                    incomeCertUploaded: true,
+                  }))
+                }
+              />
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Income Certificate No.</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.incomeCertificateNo}
-                  onChange={(e) => setFormData({ ...formData, incomeCertificateNo: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
-                />
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Father's Occupation</label>
+                  <input
+                    type="text"
+                    value={formData.fatherOccupation}
+                    onChange={(e) => setFormData({ ...formData, fatherOccupation: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                  />
+                </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Father's Occupation</label>
-                <input
-                  type="text"
-                  value={formData.fatherOccupation}
-                  onChange={(e) => setFormData({ ...formData, fatherOccupation: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Mother's Occupation</label>
-                <input
-                  type="text"
-                  value={formData.motherOccupation}
-                  onChange={(e) => setFormData({ ...formData, motherOccupation: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
-                />
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Mother's Occupation</label>
+                  <input
+                    type="text"
+                    value={formData.motherOccupation}
+                    onChange={(e) => setFormData({ ...formData, motherOccupation: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
           </div>

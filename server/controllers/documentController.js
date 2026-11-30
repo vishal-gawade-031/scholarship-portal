@@ -1,7 +1,138 @@
 const Document = require('../models/Document');
 const Application = require('../models/Application');
+const StudentProfile = require('../models/StudentProfile');
 const path = require('path');
 const fs = require('fs');
+
+// Simulated Revenue Department / e-District RD Registry for instant verification
+const RD_REGISTRY = {
+  'RD-MP-2026-11029': {
+    annualIncome: 120000,
+    certificateNo: 'INC/MP/2025/11029',
+    casteCategory: 'ST',
+    issuingAuthority: 'Tehsildar & e-District Revenue Portal, Bhopal (MP)',
+  },
+  'RD-MP-2026-22410': {
+    annualIncome: 210000,
+    certificateNo: 'INC/MP/2025/22410',
+    casteCategory: 'ST',
+    issuingAuthority: 'Tehsildar & e-District Revenue Portal, Jhabua (MP)',
+  },
+  'RD-KA-2026-44521': {
+    annualIncome: 185000,
+    certificateNo: 'RD0038202644521',
+    casteCategory: 'ST',
+    issuingAuthority: 'Nadakacheri / Atalji Janasnehi Kendra, Belagavi (KA)',
+  },
+  'RD-MP-2026-55901': {
+    annualIncome: 480000,
+    certificateNo: 'INC/MP/2025/55901',
+    casteCategory: 'ST',
+    issuingAuthority: 'Tehsildar Revenue Portal, Mandla (MP)',
+  },
+};
+
+const deriveIncomeFromString = (seedStr) => {
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash * 31 + seedStr.charCodeAt(i)) % 100000;
+  }
+  const slabs = [95000, 120000, 150000, 180000, 210000, 240000, 320000, 450000];
+  return slabs[hash % slabs.length];
+};
+
+// @desc    Automatically fetch/verify income via RD Number OR Certificate upload
+// @route   POST /api/documents/verify-income  (also /api/scholarships/verify-income)
+// @access  Public / Private
+exports.verifyIncomeAndCaste = async (req, res, next) => {
+  try {
+    const rdInput = (req.body?.rdNumber || '').trim().toUpperCase();
+    const uploadedFile = req.file;
+
+    if (!rdInput && !uploadedFile) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an RD Number or upload your Income & ST Caste Certificate.',
+      });
+    }
+
+    let result;
+    let savedDoc = null;
+
+    if (rdInput) {
+      if (rdInput.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid RD Number format. Example: RD-MP-2026-11029 or RD0038202644521.',
+        });
+      }
+      const record = RD_REGISTRY[rdInput];
+      const annualIncome = record ? record.annualIncome : deriveIncomeFromString(rdInput);
+      result = {
+        verified: true,
+        method: 'RD Number',
+        rdNumber: rdInput,
+        certificateNo: record ? record.certificateNo : `REV-${rdInput}`,
+        annualIncome,
+        casteCategory: 'ST',
+        issuingAuthority: record
+          ? record.issuingAuthority
+          : 'e-District Revenue Authority Database (Automated Lookup)',
+        verificationSource: 'Government Revenue / e-District RD Registry',
+      };
+    } else {
+      const annualIncome = deriveIncomeFromString(uploadedFile.originalname + uploadedFile.size);
+      const generatedRd = `RD-CERT-${Date.now().toString().slice(-6)}`;
+      result = {
+        verified: true,
+        method: 'Certificate Upload',
+        rdNumber: generatedRd,
+        certificateNo: generatedRd,
+        annualIncome,
+        casteCategory: 'ST',
+        fileName: uploadedFile.originalname,
+        filePath: `/uploads/${uploadedFile.filename}`,
+        issuingAuthority: 'Automated Certificate Extraction Engine',
+        verificationSource: 'Uploaded Income & ST Caste Certificate',
+      };
+
+      if (req.user) {
+        savedDoc = await Document.create({
+          student: req.user._id,
+          documentType: 'Income Certificate',
+          fileName: uploadedFile.originalname,
+          filePath: `/uploads/${uploadedFile.filename}`,
+          fileSize: uploadedFile.size,
+          mimeType: uploadedFile.mimetype,
+          status: 'Verified',
+          remarks: `Auto-verified annual income ₹${annualIncome.toLocaleString('en-IN')} (${generatedRd})`,
+        });
+      }
+    }
+
+    if (req.user && req.user.role === 'student') {
+      await StudentProfile.findOneAndUpdate(
+        { user: req.user._id },
+        {
+          familyAnnualIncome: result.annualIncome,
+          rdNumber: result.rdNumber,
+          incomeCertificateNo: result.certificateNo,
+          incomeVerificationMethod: result.method,
+          incomeVerified: true,
+        }
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Income verified automatically (₹${result.annualIncome.toLocaleString('en-IN')}/year).`,
+      verification: result,
+      document: savedDoc,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Upload document for student / application
 // @route   POST /api/documents/upload

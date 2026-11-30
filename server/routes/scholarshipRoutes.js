@@ -8,11 +8,14 @@ const {
   updateScholarship,
   deleteScholarship,
 } = require('../controllers/scholarshipController');
+const { verifyIncomeAndCaste } = require('../controllers/documentController');
+const upload = require('../middleware/uploadMiddleware');
 const { protect } = require('../middleware/authMiddleware');
 const { authorize } = require('../middleware/roleMiddleware');
 
 router.get('/', getAllScholarships);
 router.post('/check-eligibility', checkEligibility);
+router.post('/verify-income', upload.single('certificate'), verifyIncomeAndCaste);
 router.get('/:id', getScholarshipById);
 
 router.post('/', protect, authorize('admin', 'super_admin'), createScholarship);

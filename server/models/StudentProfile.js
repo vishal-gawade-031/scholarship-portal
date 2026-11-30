@@ -50,11 +50,24 @@ const studentProfileSchema = new mongoose.Schema(
     },
     familyAnnualIncome: {
       type: Number,
-      default: 150000,
+      default: 0,
     },
     incomeCertificateNo: {
       type: String,
       trim: true,
+    },
+    rdNumber: {
+      type: String,
+      trim: true,
+    },
+    incomeVerificationMethod: {
+      type: String,
+      enum: ['RD Number', 'Certificate Upload', 'Pending'],
+      default: 'Pending',
+    },
+    incomeVerified: {
+      type: Boolean,
+      default: false,
     },
     isBPLorEWS: {
       type: Boolean,

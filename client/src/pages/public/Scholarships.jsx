@@ -34,6 +34,10 @@ export default function Scholarships() {
     'Top Class Education',
     'Fellowship',
     'Overseas Studies',
+    'PVTG Special',
+    'Vocational & Skill',
+    'STEM & Hostel',
+    'Merit Incentive',
   ];
 
   return (
@@ -128,9 +132,16 @@ export default function Scholarships() {
                   <span className="bg-[#0b2545] text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
                     {scheme.category}
                   </span>
-                  <span className="text-[11px] font-mono text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                    Deadline: {new Date(scheme.applicationDeadline).toLocaleDateString('en-IN')}
-                  </span>
+                  <div className="text-right space-y-0.5">
+                    {scheme.applicationStartDate && (
+                      <span className="block text-[10px] font-mono text-slate-600">
+                        Opens: {new Date(scheme.applicationStartDate).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      </span>
+                    )}
+                    <span className="inline-block text-[11px] font-mono text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      Closes: {new Date(scheme.applicationDeadline).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                    </span>
+                  </div>
                 </div>
 
                 <div>

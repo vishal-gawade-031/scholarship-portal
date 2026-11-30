@@ -27,8 +27,8 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    // Default to student if not specified or not authorized to create privileged roles
-    const assignedRole = role || 'student';
+    // Strictly assign 'student' on public self-registration
+    const assignedRole = 'student';
 
     const user = await User.create({
       name,
@@ -48,24 +48,24 @@ exports.register = async (req, res, next) => {
         aadhaarNumber: aadhaarNumber || '',
         domicileState: state || 'Madhya Pradesh',
         domicileDistrict: district || 'Bhopal',
+        familyAnnualIncome: 0,
+        incomeVerified: false,
+        incomeVerificationMethod: 'Pending',
       });
 
       user.profile = studentProfile._id;
       await user.save();
     }
 
-    const token = generateToken(user._id);
-
-    const populatedUser = await User.findById(user._id)
-      .select('-password')
-      .populate('profile')
-      .populate('institution');
-
     res.status(201).json({
       success: true,
-      message: 'Registration successful! Welcome to the Tribal Scholarship Portal.',
-      token,
-      user: populatedUser,
+      message: 'Registration successful! Please log in with your newly created credentials.',
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (error) {
     next(error);

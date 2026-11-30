@@ -23,7 +23,17 @@ const scholarshipSchema = new mongoose.Schema(
     },
     category: {
       type: String,
-      enum: ['Pre-Matric', 'Post-Matric', 'Top Class Education', 'Fellowship', 'Overseas Studies'],
+      enum: [
+        'Pre-Matric',
+        'Post-Matric',
+        'Top Class Education',
+        'Fellowship',
+        'Overseas Studies',
+        'PVTG Special',
+        'Vocational & Skill',
+        'STEM & Hostel',
+        'Merit Incentive',
+      ],
       required: true,
     },
     educationLevel: [
@@ -73,6 +83,10 @@ const scholarshipSchema = new mongoose.Schema(
         type: String,
       },
     ],
+    applicationStartDate: {
+      type: Date,
+      default: () => new Date('2026-08-01T09:00:00+05:30'),
+    },
     applicationDeadline: {
       type: Date,
       required: true,

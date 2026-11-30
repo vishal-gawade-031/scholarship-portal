@@ -30,7 +30,7 @@ export default function Home() {
   }, [dispatch]);
 
   const stats = [
-    { label: 'Total Scholarships Available', value: '5 Schemes', icon: GraduationCap, sub: 'Centrally Sponsored ST Schemes' },
+    { label: 'Total Scholarships Available', value: `${scholarships.length || 9} ST Schemes`, icon: GraduationCap, sub: 'Centrally Sponsored ST Schemes' },
     { label: 'Registered ST Students', value: '1,42,850+', icon: Users, sub: 'Across 28 States & UTs' },
     { label: 'Applications Processed', value: '89,410', icon: FileCheck, sub: 'Current Academic Cycle 2026-27' },
     { label: 'Scholarships Disbursed', value: '₹32.5+ Crore', icon: CreditCard, sub: 'Direct Benefit Transfer (DBT)' },
@@ -253,7 +253,7 @@ export default function Home() {
                     </span>
                     <span className="text-[11px] font-mono text-emerald-700 font-semibold flex items-center space-x-1">
                       <Clock className="w-3 h-3" />
-                      <span>Due: {new Date(scheme.applicationDeadline).toLocaleDateString('en-IN')}</span>
+                      <span>Due: {new Date(scheme.applicationDeadline).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                     </span>
                   </div>
 

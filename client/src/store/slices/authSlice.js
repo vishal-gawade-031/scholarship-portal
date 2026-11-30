@@ -19,11 +19,11 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
 
 export const registerUser = createAsyncThunk('auth/register', async (userData, { rejectWithValue }) => {
   try {
+    // Clear any prior user session before registering a new student
+    localStorage.removeItem('tribal_token');
+    localStorage.removeItem('tribal_user');
     const response = await api.post('/auth/register', userData);
-    const { token, user } = response.data;
-    localStorage.setItem('tribal_token', token);
-    localStorage.setItem('tribal_user', JSON.stringify(user));
-    return { token, user };
+    return response.data;
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || 'Failed to register');
   }
@@ -88,16 +88,16 @@ const authSlice = createSlice({
         state.isLoading = false;
         state.error = action.payload;
       })
-      // Register
+      // Register (do NOT auto-login; redirect user to login page)
       .addCase(registerUser.pending, (state) => {
         state.isLoading = true;
         state.error = null;
       })
-      .addCase(registerUser.fulfilled, (state, action) => {
+      .addCase(registerUser.fulfilled, (state) => {
         state.isLoading = false;
-        state.isAuthenticated = true;
-        state.token = action.payload.token;
-        state.user = action.payload.user;
+        state.isAuthenticated = false;
+        state.token = null;
+        state.user = null;
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.isLoading = false;

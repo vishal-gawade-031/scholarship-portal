@@ -73,9 +73,17 @@ export default function ScholarshipDetails() {
         </p>
 
         <div className="pt-4 border-t border-slate-700/80 flex flex-wrap items-center justify-between gap-4 text-xs">
-          <div className="flex items-center space-x-2 text-rose-300 font-medium">
-            <Clock className="w-4 h-4 text-rose-400" />
-            <span>Application Closes: {new Date(scheme.applicationDeadline).toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+          <div className="space-y-1">
+            {scheme.applicationStartDate && (
+              <div className="flex items-center space-x-2 text-emerald-300 font-medium">
+                <Calendar className="w-4 h-4 text-emerald-400" />
+                <span>Opens: {new Date(scheme.applicationStartDate).toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' })}</span>
+              </div>
+            )}
+            <div className="flex items-center space-x-2 text-rose-300 font-medium">
+              <Clock className="w-4 h-4 text-rose-400" />
+              <span>Closes: {new Date(scheme.applicationDeadline).toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' })}</span>
+            </div>
           </div>
 
           <div className="flex items-center space-x-3">

@@ -17,7 +17,8 @@ export default function ScholarshipManagement() {
     annualGrant: 45000,
     maxIncomeLimit: 250000,
     minPercentageRequired: 50,
-    applicationDeadline: '2026-11-30',
+    applicationStartDate: '2026-08-01T09:00',
+    applicationDeadline: '2026-11-30T23:59',
   });
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export default function ScholarshipManagement() {
           maxIncomeLimit: Number(newScheme.maxIncomeLimit),
           minPercentageRequired: Number(newScheme.minPercentageRequired),
         },
+        applicationStartDate: new Date(newScheme.applicationStartDate),
         applicationDeadline: new Date(newScheme.applicationDeadline),
       });
       setShowModal(false);
@@ -121,9 +123,14 @@ export default function ScholarshipManagement() {
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block text-[11px]">Deadline</span>
-                    <span className="font-semibold text-rose-600">
-                      {new Date(scheme.applicationDeadline).toLocaleDateString('en-IN')}
+                    <span className="text-slate-500 block text-[11px]">Opens / Closes (Date & Time)</span>
+                    <span className="font-semibold text-emerald-700 block text-[11px]">
+                      {scheme.applicationStartDate
+                        ? new Date(scheme.applicationStartDate).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+                        : '01 Aug 2026, 9:00 AM'}
+                    </span>
+                    <span className="font-semibold text-rose-600 block text-[11px]">
+                      {new Date(scheme.applicationDeadline).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                     </span>
                   </div>
                 </div>
@@ -182,7 +189,33 @@ export default function ScholarshipManagement() {
                     <option value="Top Class Education">Top Class Education</option>
                     <option value="Fellowship">Fellowship</option>
                     <option value="Overseas Studies">Overseas Studies</option>
+                    <option value="PVTG Special">PVTG Special</option>
+                    <option value="Vocational & Skill">Vocational & Skill</option>
+                    <option value="STEM & Hostel">STEM & Hostel</option>
+                    <option value="Merit Incentive">Merit Incentive</option>
                   </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Start Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={newScheme.applicationStartDate}
+                    onChange={(e) => setNewScheme({ ...newScheme, applicationStartDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Deadline Date & Time</label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={newScheme.applicationDeadline}
+                    onChange={(e) => setNewScheme({ ...newScheme, applicationDeadline: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono"
+                  />
                 </div>
               </div>
               <div>

@@ -17,14 +17,15 @@ import {
 } from 'lucide-react';
 
 export default function Login() {
-  const [email, setEmail] = useState('student@tribal.gov.in');
-  const [password, setPassword] = useState('Password@123');
+  const location = useLocation();
+  const [email, setEmail] = useState(location.state?.registeredEmail || '');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [activeTab, setActiveTab] = useState('student');
+  const [activeTab, setActiveTab] = useState(null);
+  const registeredMessage = location.state?.registeredMessage || '';
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, isAuthenticated, isLoading, error } = useSelector((state) => state.auth);
 
   useEffect(() => {
@@ -168,18 +169,27 @@ export default function Login() {
         </div>
 
         {/* Role Demo Callout Badge */}
-        <div className={`p-3 rounded-xl border text-xs flex items-center justify-between ${demoAccounts[activeTab].color}`}>
-          <div className="flex items-center space-x-2">
-            <UserCheck className="w-4 h-4" />
-            <span>
-              <strong>Active Persona:</strong> {demoAccounts[activeTab].badge}
-            </span>
+        {activeTab && demoAccounts[activeTab] && (
+          <div className={`p-3 rounded-xl border text-xs flex items-center justify-between ${demoAccounts[activeTab].color}`}>
+            <div className="flex items-center space-x-2">
+              <UserCheck className="w-4 h-4" />
+              <span>
+                <strong>Active Persona:</strong> {demoAccounts[activeTab].badge}
+              </span>
+            </div>
+            <span className="text-[10px] uppercase font-bold tracking-wider opacity-80">Demo Ready</span>
           </div>
-          <span className="text-[10px] uppercase font-bold tracking-wider opacity-80">Demo Ready</span>
-        </div>
+        )}
 
         {/* Main Form Card */}
         <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+          {registeredMessage && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start space-x-2 text-emerald-800 text-xs">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>{registeredMessage}</span>
+            </div>
+          )}
+
           {error && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start space-x-2 text-rose-800 text-xs">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -247,7 +257,7 @@ export default function Login() {
               {isLoading ? (
                 <span>Verifying Credentials...</span>
               ) : (
-                <span>Sign In to {demoAccounts[activeTab].title}</span>
+                <span>Sign In {activeTab && demoAccounts[activeTab] ? `as ${demoAccounts[activeTab].title}` : 'to Portal'}</span>
               )}
             </button>
           </form>

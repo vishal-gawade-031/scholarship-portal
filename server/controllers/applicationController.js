@@ -3,6 +3,7 @@ const Scholarship = require('../models/Scholarship');
 const StudentProfile = require('../models/StudentProfile');
 const Notification = require('../models/Notification');
 const Document = require('../models/Document');
+const Payment = require('../models/Payment');
 
 // Helper to generate application number: e.g. ST-2026-84920
 const generateAppNumber = () => {
@@ -285,6 +286,26 @@ exports.trackApplication = async (req, res, next) => {
       officerRemarks: application.officerRemarks,
       disbursementStatus: application.disbursementStatus,
       amountApproved: application.amountApproved,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get logged-in student's real Payment/DBT records
+// @route   GET /api/applications/payments/my
+// @access  Private (Student)
+exports.getMyPayments = async (req, res, next) => {
+  try {
+    const payments = await Payment.find({ student: req.user._id })
+      .populate('scholarship', 'name code category')
+      .populate('application', 'applicationNumber academicYear status')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: payments.length,
+      payments,
     });
   } catch (error) {
     next(error);

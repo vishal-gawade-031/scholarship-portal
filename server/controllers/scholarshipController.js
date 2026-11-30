@@ -76,31 +76,31 @@ exports.getScholarshipById = async (req, res, next) => {
   }
 };
 
-// @desc    Multi-criteria Eligibility Checker
+// @desc    Multi-criteria Eligibility Checker (ST Category Only)
 // @route   POST /api/scholarships/check-eligibility
 // @access  Public
 exports.checkEligibility = async (req, res, next) => {
   try {
-    const { category, familyIncome, percentage, educationLevel, state } = req.body;
+    const { category, familyIncome, percentage, educationLevel } = req.body;
+
+    if (category && category !== 'ST') {
+      return res.status(400).json({
+        success: false,
+        message: 'This portal is exclusively dedicated to Scheduled Tribe (ST) students.',
+      });
+    }
 
     const income = Number(familyIncome) || 0;
     const marks = Number(percentage) || 0;
-
-    // Must be Scheduled Tribe (ST) for this dedicated tribal portal
-    const isST = category === 'ST';
 
     const allSchemes = await Scholarship.find({ isActive: true });
 
     const results = allSchemes.map((scheme) => {
       const issues = [];
 
-      if (!isST) {
-        issues.push('Applicant must belong to the Scheduled Tribe (ST) category.');
-      }
-
       if (income > scheme.eligibilityCriteria.maxIncomeLimit) {
         issues.push(
-          `Annual family income (₹${income.toLocaleString()}) exceeds the scheme ceiling of ₹${scheme.eligibilityCriteria.maxIncomeLimit.toLocaleString()}.`
+          `Verified family income (₹${income.toLocaleString('en-IN')}) exceeds the scheme ceiling of ₹${scheme.eligibilityCriteria.maxIncomeLimit.toLocaleString('en-IN')}.`
         );
       }
 
@@ -128,6 +128,7 @@ exports.checkEligibility = async (req, res, next) => {
         code: scheme.code,
         category: scheme.category,
         annualGrant: scheme.financialBenefits.annualGrant,
+        applicationStartDate: scheme.applicationStartDate,
         applicationDeadline: scheme.applicationDeadline,
         isEligible,
         reasons: issues,

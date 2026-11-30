@@ -6,13 +6,11 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  ShieldCheck,
-  Award,
   AlertCircle,
-  IndianRupee,
   RotateCcw,
+  Calendar,
 } from 'lucide-react';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
+import IncomeVerificationWidget from '../../components/common/IncomeVerificationWidget';
 
 export default function EligibilityChecker() {
   const dispatch = useDispatch();
@@ -20,25 +18,67 @@ export default function EligibilityChecker() {
 
   const [formData, setFormData] = useState({
     category: 'ST',
+    subTribe: 'Gond',
     educationLevel: 'Undergraduate',
     courseName: 'B.Tech Computer Science',
-    familyIncome: 120000,
+    familyIncome: 0,
+    rdNumber: '',
+    certificateNo: '',
+    verificationMethod: 'Pending',
+    incomeVerified: false,
     percentage: 78,
     state: 'Madhya Pradesh',
     institutionType: 'Government / Autonomous',
   });
 
   const [hasEvaluated, setHasEvaluated] = useState(false);
+  const [verifyWarning, setVerifyWarning] = useState('');
+
+  const handleIncomeVerified = (v) => {
+    setVerifyWarning('');
+    setFormData((prev) => ({
+      ...prev,
+      familyIncome: v.annualIncome,
+      rdNumber: v.rdNumber || '',
+      certificateNo: v.certificateNo || '',
+      verificationMethod: v.method || 'RD Number',
+      incomeVerified: true,
+    }));
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(checkEligibility(formData)).then(() => {
+    if (!formData.incomeVerified || !formData.familyIncome) {
+      setVerifyWarning(
+        'Please verify your family income first by entering your RD Number or uploading your Income & ST Caste Certificate.'
+      );
+      return;
+    }
+    setVerifyWarning('');
+    dispatch(
+      checkEligibility({
+        category: 'ST',
+        familyIncome: formData.familyIncome,
+        percentage: formData.percentage,
+        educationLevel: formData.educationLevel,
+        state: formData.state,
+      })
+    ).then(() => {
       setHasEvaluated(true);
     });
   };
 
   const handleReset = () => {
     setHasEvaluated(false);
+    setVerifyWarning('');
+    setFormData((prev) => ({
+      ...prev,
+      familyIncome: 0,
+      rdNumber: '',
+      certificateNo: '',
+      verificationMethod: 'Pending',
+      incomeVerified: false,
+    }));
   };
 
   return (
@@ -46,13 +86,13 @@ export default function EligibilityChecker() {
       {/* Page Header */}
       <div className="text-center space-y-2 max-w-2xl mx-auto">
         <span className="text-xs font-bold text-amber-700 uppercase tracking-widest bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-          Instant Eligibility Evaluation Wizard
+          Scheduled Tribe (ST) Eligibility Evaluation Wizard
         </span>
         <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-[#0b2545]">
-          Check Your Tribal Scholarship Eligibility
+          Check Your ST Scholarship Eligibility
         </h1>
         <p className="text-xs sm:text-sm text-slate-600">
-          Enter your demographic, academic score, and income details to receive an instant official evaluation across all 5 tribal scholarship schemes.
+          Exclusively for Scheduled Tribe (ST) students. Verify your income automatically via RD Number or Certificate Upload to match across all active tribal schemes.
         </p>
       </div>
 
@@ -60,22 +100,43 @@ export default function EligibilityChecker() {
       <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-10 shadow-sm space-y-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            {/* Social Category */}
+            {/* Social Category - Strictly ST Only */}
             <div>
               <label className="block font-semibold text-slate-700 mb-1.5">
-                Social / Constitutional Category <span className="text-rose-500">*</span>
+                Constitutional Category <span className="text-rose-500">*</span>
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold bg-emerald-50 text-emerald-900 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+              >
+                <option value="ST">Scheduled Tribe (ST) — Exclusively Eligible</option>
+              </select>
+              <p className="text-[11px] text-emerald-700 mt-1">
+                This portal is dedicated strictly to Scheduled Tribe (ST) candidates.
+              </p>
+            </div>
+
+            {/* ST Sub-Tribe / PVTG */}
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1.5">
+                Notified ST Sub-Tribe / PVTG <span className="text-rose-500">*</span>
+              </label>
+              <select
+                value={formData.subTribe}
+                onChange={(e) => setFormData({ ...formData, subTribe: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
               >
-                <option value="ST">Scheduled Tribe (ST) - Eligible for Tribal Schemes</option>
-                <option value="SC">Scheduled Caste (SC)</option>
-                <option value="OBC">Other Backward Class (OBC)</option>
-                <option value="General">General / Unreserved</option>
+                <option value="Gond">Gond</option>
+                <option value="Bhil / Bhilala">Bhil / Bhilala</option>
+                <option value="Santhal">Santhal</option>
+                <option value="Baiga (PVTG)">Baiga (PVTG)</option>
+                <option value="Sahariya (PVTG)">Sahariya (PVTG)</option>
+                <option value="Bharia (PVTG)">Bharia (PVTG)</option>
+                <option value="Munda">Munda</option>
+                <option value="Oraon / Kurukh">Oraon / Kurukh</option>
+                <option value="Other Notified ST">Other Notified ST</option>
               </select>
-              <p className="text-[11px] text-slate-400 mt-1">This portal strictly caters to ST candidates.</p>
             </div>
 
             {/* Current Education Level */}
@@ -92,33 +153,11 @@ export default function EligibilityChecker() {
                 <option value="Class 10">Secondary School (Class 10)</option>
                 <option value="Class 11">Higher Secondary (Class 11)</option>
                 <option value="Class 12">Higher Secondary (Class 12)</option>
-                <option value="Diploma / Polytechnic">Diploma / Polytechnic</option>
-                <option value="Undergraduate">Undergraduate (B.Tech, MBBS, B.Sc, B.Com, BA, etc.)</option>
-                <option value="Postgraduate">Postgraduate (M.Tech, MBA, M.Sc, MA, etc.)</option>
+                <option value="Diploma / Polytechnic">Diploma / Polytechnic / ITI</option>
+                <option value="Undergraduate">Undergraduate (B.Tech, MBBS, B.Sc, B.Com, BA)</option>
+                <option value="Postgraduate">Postgraduate (M.Tech, MBA, M.Sc, MA)</option>
                 <option value="M.Phil / Ph.D">Doctoral Research (M.Phil / Ph.D)</option>
               </select>
-            </div>
-
-            {/* Annual Family Income */}
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1.5">
-                Total Family Annual Income (₹) <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-3.5 top-2.5 text-slate-400 font-semibold">₹</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="5000"
-                  required
-                  value={formData.familyIncome}
-                  onChange={(e) => setFormData({ ...formData, familyIncome: Number(e.target.value) })}
-                  className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
-                />
-              </div>
-              <p className="text-[11px] text-slate-400 mt-1">
-                As certified by Tehsildar / Revenue Authority (Current: ₹{formData.familyIncome.toLocaleString('en-IN')})
-              </p>
             </div>
 
             {/* Academic Percentage */}
@@ -136,7 +175,7 @@ export default function EligibilityChecker() {
                 onChange={(e) => setFormData({ ...formData, percentage: Number(e.target.value) })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-800 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
               />
-              <p className="text-[11px] text-slate-400 mt-1">Minimum cut-off varies between 45% and 60%.</p>
+              <p className="text-[11px] text-slate-400 mt-1">Cut-off ranges between 40% and 60% by scheme.</p>
             </div>
 
             {/* Domicile State */}
@@ -150,6 +189,7 @@ export default function EligibilityChecker() {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
               >
                 <option value="Madhya Pradesh">Madhya Pradesh</option>
+                <option value="Karnataka">Karnataka</option>
                 <option value="Jharkhand">Jharkhand</option>
                 <option value="Odisha">Odisha</option>
                 <option value="Chhattisgarh">Chhattisgarh</option>
@@ -171,13 +211,31 @@ export default function EligibilityChecker() {
                 onChange={(e) => setFormData({ ...formData, institutionType: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
               >
-                <option value="Government / Autonomous">Government / Autonomous College or School</option>
+                <option value="Government / Autonomous">Government / Autonomous / EMRS</option>
                 <option value="Institute of National Eminence">Premier Institute (IIT, NIT, IIM, AIIMS)</option>
-                <option value="Private Aided">Private Aided Institution</option>
+                <option value="Private Aided">Private Aided / Vocational ITI</option>
                 <option value="Foreign University">Recognized Foreign University (Abroad)</option>
               </select>
             </div>
           </div>
+
+          {/* Automatic Income Verification (RD Number or Certificate Upload) */}
+          <IncomeVerificationWidget
+            annualIncome={formData.familyIncome}
+            rdNumber={formData.rdNumber}
+            certificateNo={formData.certificateNo}
+            verificationMethod={formData.verificationMethod}
+            incomeVerified={formData.incomeVerified}
+            endpoint="/scholarships/verify-income"
+            onVerified={handleIncomeVerified}
+          />
+
+          {verifyWarning && (
+            <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center space-x-2 text-amber-900 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+              <span>{verifyWarning}</span>
+            </div>
+          )}
 
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
             <button
@@ -198,7 +256,7 @@ export default function EligibilityChecker() {
                 <span>Evaluating Criteria...</span>
               ) : (
                 <>
-                  <span>Run Eligibility Evaluation</span>
+                  <span>Run ST Eligibility Evaluation</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -230,11 +288,12 @@ export default function EligibilityChecker() {
               <div>
                 <h3 className="font-heading font-extrabold text-lg">
                   {eligibilityResult.eligibleCount > 0
-                    ? `Eligible for ${eligibilityResult.eligibleCount} Tribal Scholarship Schemes!`
-                    : 'Currently Ineligible Based on Input Parameters'}
+                    ? `Eligible for ${eligibilityResult.eligibleCount} ST Scholarship Schemes!`
+                    : 'Currently Ineligible Based on Verified Parameters'}
                 </h3>
                 <p className="text-xs opacity-80 mt-0.5">
-                  Evaluated {eligibilityResult.totalEvaluated} centrally sponsored tribal schemes under the Ministry of Tribal Affairs.
+                  Evaluated {eligibilityResult.totalEvaluated} ST scholarship schemes using verified income ₹
+                  {Number(formData.familyIncome).toLocaleString('en-IN')}.
                 </p>
               </div>
             </div>
@@ -262,7 +321,7 @@ export default function EligibilityChecker() {
                   className={`p-5 rounded-2xl border transition-all ${
                     res.isEligible
                       ? 'bg-white border-emerald-300 shadow-sm ring-1 ring-emerald-200'
-                      : 'bg-slate-50/80 border-slate-200 opacity-80'
+                      : 'bg-slate-50/80 border-slate-200 opacity-85'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -275,6 +334,12 @@ export default function EligibilityChecker() {
                       </h4>
                       <p className="text-xs text-emerald-700 font-mono font-semibold mt-1">
                         Grant: ₹{res.annualGrant?.toLocaleString('en-IN')} / year
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-1 flex items-center space-x-1">
+                        <Calendar className="w-3 h-3 text-slate-400" />
+                        <span>
+                          Closes: {new Date(res.applicationDeadline).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                        </span>
                       </p>
                     </div>
 

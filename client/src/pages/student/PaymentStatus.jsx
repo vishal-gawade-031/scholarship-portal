@@ -1,47 +1,49 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import api from '../../services/api';
 import {
   CreditCard,
-  CheckCircle2,
-  Clock,
   Printer,
   ShieldCheck,
   Building,
-  ArrowRight,
-  IndianRupee,
-  FileCheck,
 } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
 
 export default function PaymentStatus() {
-  const disbursements = [
-    {
-      id: 'PFMS-ST-2026-884910',
-      schemeName: 'Top Class Education Scholarship for ST Students',
-      academicYear: '2025-2026',
-      amount: 220000,
-      bankName: 'State Bank of India',
-      accountMasked: 'XXXX-XXXX-2831',
-      ifscCode: 'SBIN0001608',
-      disbursementDate: '2026-08-10',
-      status: 'Success',
-      utr: 'UTR998821049281',
-      remarks: 'Direct Benefit Transfer (DBT) credited via PFMS ABPS',
-    },
-    {
-      id: 'PFMS-ST-2026-102941',
-      schemeName: 'Post-Matric Scholarship for ST Students',
-      academicYear: '2026-2027',
-      amount: 54000,
-      bankName: 'State Bank of India',
-      accountMasked: 'XXXX-XXXX-2831',
-      ifscCode: 'SBIN0001608',
-      disbursementDate: 'Expected by 2026-10-15',
-      status: 'Processing',
-      utr: 'Sanction Batch #4810',
-      remarks: 'Sanction order approved; funds queuing at State Treasury for DBT transfer',
-    },
-  ];
+  const { user } = useSelector((state) => state.auth);
+  const [disbursements, setDisbursements] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadPayments = async () => {
+      try {
+        setIsLoading(true);
+        const res = await api.get('/applications/payments/my');
+        setDisbursements(res.data.payments || []);
+      } catch (err) {
+        console.error(err);
+        setDisbursements([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    if (user?._id) {
+      loadPayments();
+    }
+  }, [user?._id]);
+
+  const totalDisbursed = disbursements
+    .filter((p) => p.status === 'Success')
+    .reduce((sum, p) => sum + (p.amount || 0), 0);
+
+  const totalProcessing = disbursements
+    .filter((p) => p.status === 'Processing' || p.status === 'Initiated')
+    .reduce((sum, p) => sum + (p.amount || 0), 0);
+
+  const maskAccount = (acc = '') =>
+    acc.length > 4 ? `XXXX-XXXX-${acc.slice(-4)}` : acc || 'Not Linked';
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
@@ -55,7 +57,7 @@ export default function PaymentStatus() {
             Payment & Disbursement Ledger
           </h1>
           <p className="text-xs text-slate-500">
-            Public Financial Management System (PFMS) electronic fund transfer records.
+            Public Financial Management System (PFMS) records for {user?.name}.
           </p>
         </div>
 
@@ -73,15 +75,15 @@ export default function PaymentStatus() {
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs text-slate-500 font-medium">Total Grant Disbursed</span>
           <p className="text-2xl font-heading font-extrabold text-emerald-700 font-mono">
-            ₹2,20,000
+            ₹{totalDisbursed.toLocaleString('en-IN')}
           </p>
-          <p className="text-[11px] text-emerald-700 font-medium">Credited to SBI Account</p>
+          <p className="text-[11px] text-emerald-700 font-medium">Credited via PFMS DBT</p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-1">
           <span className="text-xs text-slate-500 font-medium">Sanctioned & In-Queue</span>
           <p className="text-2xl font-heading font-extrabold text-amber-700 font-mono">
-            ₹54,000
+            ₹{totalProcessing.toLocaleString('en-IN')}
           </p>
           <p className="text-[11px] text-amber-700 font-medium">Under Treasury Processing</p>
         </div>
@@ -95,76 +97,94 @@ export default function PaymentStatus() {
         </div>
       </div>
 
-      {/* Disbursement Cards */}
-      <div className="space-y-6">
-        {disbursements.map((payment) => (
-          <div
-            key={payment.id}
-            className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+      {isLoading ? (
+        <LoadingSpinner text="Loading your PFMS disbursement records..." />
+      ) : disbursements.length === 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3 shadow-sm">
+          <CreditCard className="w-10 h-10 text-slate-300 mx-auto" />
+          <h3 className="font-heading font-bold text-base text-slate-700">
+            No Disbursement Records Yet
+          </h3>
+          <p className="text-xs text-slate-500 max-w-md mx-auto">
+            Once your submitted ST scholarship application passes Institute and District Officer verification, your PFMS DBT transaction will appear here.
+          </p>
+          <Link
+            to="/student/applications"
+            className="inline-block text-xs font-bold text-[#0b2545] underline"
           >
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
-              <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  PFMS Transaction Reference
-                </span>
-                <h3 className="font-mono font-extrabold text-base text-[#0b2545]">
-                  {payment.id}
-                </h3>
-                <p className="text-xs font-semibold text-slate-800 mt-0.5">
-                  {payment.schemeName}
-                </p>
+            View My Applications →
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {disbursements.map((payment) => (
+            <div
+              key={payment._id}
+              className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6"
+            >
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+                <div>
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    PFMS Transaction Reference
+                  </span>
+                  <h3 className="font-mono font-extrabold text-base text-[#0b2545]">
+                    {payment.pfmsTransactionId}
+                  </h3>
+                  <p className="text-xs font-semibold text-slate-800 mt-0.5">
+                    {payment.scholarship?.name || 'ST Scholarship Scheme'}
+                  </p>
+                </div>
+
+                <div className="text-left sm:text-right">
+                  <span className="text-2xl font-heading font-extrabold text-emerald-700 font-mono block">
+                    ₹{Number(payment.amount || 0).toLocaleString('en-IN')}
+                  </span>
+                  <StatusBadge status={payment.status === 'Success' ? 'Disbursed' : 'Payment Processing'} />
+                </div>
               </div>
 
-              <div className="text-left sm:text-right">
-                <span className="text-2xl font-heading font-extrabold text-emerald-700 font-mono block">
-                  ₹{payment.amount.toLocaleString('en-IN')}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                <div>
+                  <span className="text-slate-500 block text-[11px]">Bank Name</span>
+                  <span className="font-semibold text-slate-900 flex items-center space-x-1">
+                    <Building className="w-3.5 h-3.5 text-slate-400" />
+                    <span>{payment.bankName || 'Aadhaar Seeded Bank'}</span>
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[11px]">Account Number</span>
+                  <span className="font-mono font-bold text-slate-900">
+                    {maskAccount(payment.bankAccountNumber)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[11px]">IFSC Code</span>
+                  <span className="font-mono font-semibold text-slate-900">{payment.ifscCode}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block text-[11px]">Application / Cycle</span>
+                  <span className="font-mono font-semibold text-slate-900">
+                    {payment.application?.applicationNumber || payment.academicYear}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-600 pt-1">
+                <span className="flex items-center space-x-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  <span>{payment.remarks}</span>
                 </span>
-                <span
-                  className={`inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                    payment.status === 'Success'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                      : 'bg-amber-50 text-amber-800 border-amber-300'
-                  }`}
-                >
-                  {payment.status === 'Success' ? 'Credit Confirmed' : 'Processing in Treasury'}
+                <span className="font-mono text-[11px] text-slate-500">
+                  {new Date(payment.disbursementDate).toLocaleString('en-IN', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
                 </span>
               </div>
             </div>
-
-            {/* Bank and Settlement Details */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-slate-500 block text-[11px]">Bank Name</span>
-                <span className="font-bold text-slate-800">{payment.bankName}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-slate-500 block text-[11px]">Account Number</span>
-                <span className="font-mono font-bold text-slate-800">{payment.accountMasked}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-slate-500 block text-[11px]">Bank IFSC Code</span>
-                <span className="font-mono font-bold text-slate-800">{payment.ifscCode}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl">
-                <span className="text-slate-500 block text-[11px]">Settlement Date</span>
-                <span className="font-semibold text-slate-800">{payment.disbursementDate}</span>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl flex items-center justify-between text-xs text-emerald-950">
-              <div className="flex items-center space-x-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>
-                  <strong>UTR Reference:</strong> <span className="font-mono">{payment.utr}</span> ({payment.remarks})
-                </span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { registerUser } from '../../store/slices/authSlice';
+import { registerUser, logout, clearAuthError } from '../../store/slices/authSlice';
 import {
   Award,
   Lock,
@@ -33,6 +33,12 @@ export default function Register() {
   });
 
   const [validationError, setValidationError] = useState('');
+
+  // Clear any prior user session when starting a new registration
+  useEffect(() => {
+    dispatch(logout());
+    dispatch(clearAuthError());
+  }, [dispatch]);
 
   const subTribes = [
     'Gond',
@@ -80,7 +86,13 @@ export default function Register() {
       })
     ).then((action) => {
       if (registerUser.fulfilled.match(action)) {
-        navigate('/student/dashboard');
+        navigate('/login', {
+          replace: true,
+          state: {
+            registeredEmail: formData.email,
+            registeredMessage: 'Registration successful! Please sign in with your newly created credentials.',
+          },
+        });
       }
     });
   };

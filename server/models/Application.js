@@ -88,6 +88,9 @@ const applicationSchema = new mongoose.Schema(
     familyDetails: {
       annualIncome: Number,
       incomeCertificateNo: String,
+      rdNumber: String,
+      incomeVerificationMethod: String,
+      incomeVerified: { type: Boolean, default: false },
       isBPL: Boolean,
       fatherOccupation: String,
       motherOccupation: String,

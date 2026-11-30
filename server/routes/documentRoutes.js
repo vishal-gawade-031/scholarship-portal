@@ -5,11 +5,13 @@ const {
   uploadDocument,
   getMyDocuments,
   deleteDocument,
+  verifyIncomeAndCaste,
 } = require('../controllers/documentController');
 const { protect } = require('../middleware/authMiddleware');
 
 router.use(protect);
 
+router.post('/verify-income', upload.single('certificate'), verifyIncomeAndCaste);
 router.post('/upload', upload.single('document'), uploadDocument);
 router.get('/my', getMyDocuments);
 router.delete('/:id', deleteDocument);
