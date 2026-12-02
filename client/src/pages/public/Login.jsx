@@ -55,6 +55,14 @@ export default function Login() {
       badge: 'Rahul Gond (ST Applicant)',
       color: 'bg-emerald-50 text-emerald-800 border-emerald-300',
     },
+    sc_student: {
+      role: 'student',
+      title: 'SC Student (Applicant)',
+      email: 'scstudent@socialjustice.gov.in',
+      password: 'Password@123',
+      badge: 'Priya Kamble (SC Applicant)',
+      color: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+    },
     institute_officer: {
       role: 'institute_officer',
       title: 'College Nodal Officer',

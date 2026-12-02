@@ -20,15 +20,19 @@ export default function Scholarships() {
 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
-  const [educationLevel, setEducationLevel] = useState('');
+  const [targetCategory, setTargetCategory] = useState('');
+  const [schemeLevel, setSchemeLevel] = useState('');
   const [sort, setSort] = useState('');
 
   useEffect(() => {
-    dispatch(fetchScholarships({ search, category, educationLevel, sort }));
-  }, [dispatch, search, category, educationLevel, sort]);
+    dispatch(fetchScholarships({ search, category, targetCategory, schemeLevel, sort }));
+  }, [dispatch, search, category, targetCategory, schemeLevel, sort]);
 
   const categories = [
     'All Categories',
+    'SC',
+    'ST',
+    'SC/ST',
     'Pre-Matric',
     'Post-Matric',
     'Top Class Education',
@@ -48,40 +52,51 @@ export default function Scholarships() {
           Central Tribal Directory
         </span>
         <h1 className="text-2xl sm:text-4xl font-heading font-extrabold text-[#0b2545]">
-          Government Scholarship Schemes for ST Students
+          Central & State Scholarship Schemes for SC / ST Students
         </h1>
         <p className="text-sm text-slate-600">
-          Explore centrally sponsored and national tribal scholarships with complete guidelines, eligibility, and direct benefit scales.
+          Explore {scholarships.length} verified Central and State SC/ST scholarships with official portal links, eligibility ceilings, and direct benefit scales.
         </p>
       </div>
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           {/* Search Box */}
           <div className="md:col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
-              placeholder="Search by scheme name or keywords (e.g. Fellowship, IIT, Class 10)..."
+              placeholder="Search by scheme name or keywords (e.g. SC, ST, Fellowship, IIT)..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
             />
           </div>
 
-          {/* Category Filter */}
+          {/* Target Category (SC/ST) */}
           <div>
             <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value === 'All Categories' ? '' : e.target.value)}
+              value={targetCategory}
+              onChange={(e) => setTargetCategory(e.target.value)}
               className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-700 focus:ring-2 focus:ring-[#0b2545] focus:outline-none bg-white"
             >
-              {categories.map((cat) => (
-                <option key={cat} value={cat === 'All Categories' ? '' : cat}>
-                  {cat}
-                </option>
-              ))}
+              <option value="">All Communities (SC & ST)</option>
+              <option value="SC">SC Students Only</option>
+              <option value="ST">ST Students Only</option>
+            </select>
+          </div>
+
+          {/* Scheme Level (Central vs State) */}
+          <div>
+            <select
+              value={schemeLevel}
+              onChange={(e) => setSchemeLevel(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-700 focus:ring-2 focus:ring-[#0b2545] focus:outline-none bg-white"
+            >
+              <option value="">All Levels (Central & State)</option>
+              <option value="Central Government">Central Government</option>
+              <option value="State Government">State Government</option>
             </select>
           </div>
 
@@ -129,9 +144,14 @@ export default function Scholarships() {
             >
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="bg-[#0b2545] text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
-                    {scheme.category}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="bg-[#0b2545] text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full">
+                      {scheme.schemeLevel || 'Central Government'}
+                    </span>
+                    <span className="bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      Target: {scheme.targetCategories?.join(' / ') || 'ST'}
+                    </span>
+                  </div>
                   <div className="text-right space-y-0.5">
                     {scheme.applicationStartDate && (
                       <span className="block text-[10px] font-mono text-slate-600">
@@ -177,10 +197,23 @@ export default function Scholarships() {
                   <div>
                     <span className="text-slate-500 block text-[11px]">Family Income Cap</span>
                     <span className="font-semibold text-slate-800 text-xs">
-                      ₹{(scheme.eligibilityCriteria?.maxIncomeLimit / 100000).toFixed(1)} Lakh/year
+                      {scheme.eligibilityCriteria?.maxIncomeLimit > 0
+                        ? `₹${(scheme.eligibilityCriteria.maxIncomeLimit / 100000).toFixed(1)} Lakh/year`
+                        : 'No Income Limit (Fellowship)'}
                     </span>
                   </div>
                 </div>
+
+                {scheme.officialPortalUrl && (
+                  <a
+                    href={scheme.officialPortalUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-block text-[11px] font-semibold text-blue-700 hover:underline"
+                  >
+                    Official Portal: {scheme.officialPortalUrl} ↗
+                  </a>
+                )}
               </div>
 
               {/* Action Buttons */}

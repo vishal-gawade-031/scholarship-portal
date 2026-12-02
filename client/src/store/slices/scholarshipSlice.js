@@ -37,12 +37,25 @@ export const checkEligibility = createAsyncThunk(
   }
 );
 
+export const fetchRecommendations = createAsyncThunk(
+  'scholarships/fetchRecommendations',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.get('/scholarships/recommendations');
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to load recommendations');
+    }
+  }
+);
+
 const scholarshipSlice = createSlice({
   name: 'scholarships',
   initialState: {
     items: [],
     selectedScheme: null,
     eligibilityResult: null,
+    recommendations: null,
     isLoading: false,
     error: null,
   },
@@ -93,6 +106,10 @@ const scholarshipSlice = createSlice({
       .addCase(checkEligibility.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload;
+      })
+      // Personalized Recommendations
+      .addCase(fetchRecommendations.fulfilled, (state, action) => {
+        state.recommendations = action.payload;
       });
   },
 });

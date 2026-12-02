@@ -126,7 +126,7 @@ export default function Contact() {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Rahul Gond"
+                      placeholder=""
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
@@ -140,7 +140,7 @@ export default function Contact() {
                     <input
                       type="email"
                       required
-                      placeholder="e.g. applicant@tribal.gov.in"
+                      placeholder=""
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
@@ -167,7 +167,7 @@ export default function Contact() {
                     </label>
                     <input
                       type="text"
-                      placeholder="e.g. ST-2026-84920"
+                      placeholder=""
                       value={formData.applicationNumber}
                       onChange={(e) => setFormData({ ...formData, applicationNumber: e.target.value })}
                       className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"

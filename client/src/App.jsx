@@ -19,6 +19,8 @@ import FAQs from './pages/public/FAQs';
 import Contact from './pages/public/Contact';
 import Login from './pages/public/Login';
 import Register from './pages/public/Register';
+import RegisterSC from './pages/public/RegisterSC';
+import RegisterST from './pages/public/RegisterST';
 import Unauthorized from './pages/public/Unauthorized';
 
 // Student Pages
@@ -73,6 +75,8 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/register/sc" element={<RegisterSC />} />
+        <Route path="/register/st" element={<RegisterST />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
       </Route>
 

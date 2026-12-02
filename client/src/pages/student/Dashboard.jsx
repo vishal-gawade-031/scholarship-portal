@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchMyApplications } from '../../store/slices/applicationSlice';
-import { fetchScholarships } from '../../store/slices/scholarshipSlice';
+import { fetchScholarships, fetchRecommendations } from '../../store/slices/scholarshipSlice';
 import { fetchNotifications } from '../../store/slices/notificationSlice';
+import api from '../../services/api';
 import { motion } from 'framer-motion';
 import {
   FileText,
@@ -19,6 +20,8 @@ import {
   Building,
   ShieldCheck,
   PlusCircle,
+  ExternalLink,
+  XCircle,
 } from 'lucide-react';
 import StatusBadge from '../../components/common/StatusBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -27,13 +30,25 @@ export default function StudentDashboard() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
   const { myApplications, isLoading: appLoading } = useSelector((state) => state.applications);
-  const { items: scholarships } = useSelector((state) => state.scholarships);
+  const { items: scholarships, recommendations } = useSelector((state) => state.scholarships);
   const { items: notifications } = useSelector((state) => state.notifications);
+  const [disbursedTotal, setDisbursedTotal] = useState(0);
 
   useEffect(() => {
     dispatch(fetchMyApplications());
     dispatch(fetchScholarships());
+    dispatch(fetchRecommendations());
     dispatch(fetchNotifications());
+    api
+      .get('/applications/payments/my')
+      .then((res) => {
+        const payments = res.data?.payments || [];
+        const sum = payments
+          .filter((p) => p.status === 'Success')
+          .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        setDisbursedTotal(sum);
+      })
+      .catch(() => setDisbursedTotal(0));
   }, [dispatch]);
 
   // Derive status counts
@@ -162,9 +177,11 @@ export default function StudentDashboard() {
           <div>
             <p className="text-xs text-slate-500 font-medium">Disbursed Grant</p>
             <p className="text-xl font-heading font-extrabold text-emerald-700 font-mono">
-              ₹2,20,000
+              ₹{disbursedTotal.toLocaleString('en-IN')}
             </p>
-            <p className="text-[11px] text-slate-400 font-medium">Direct to SBI A/C (2831)</p>
+            <p className="text-[11px] text-slate-400 font-medium">
+              {user?.profile?.bankDetails?.bankName || 'Aadhaar-linked DBT'}
+            </p>
           </div>
         </div>
       </div>
@@ -367,6 +384,124 @@ export default function StudentDashboard() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Personalized Scholarship Recommendations */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <h3 className="font-heading font-bold text-lg text-[#0b2545]">
+                Personalized Scholarship Recommendations
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Matched against your category ({recommendations?.studentSummary?.category || user?.category || 'ST'}),
+              manual family income (₹{Number(recommendations?.studentSummary?.familyAnnualIncome ?? user?.profile?.familyAnnualIncome ?? 0).toLocaleString('en-IN')}),
+              course ({recommendations?.studentSummary?.courseName || user?.profile?.currentEnrollment?.courseName || 'Not specified'}),
+              and academic level ({recommendations?.studentSummary?.educationLevel || user?.profile?.currentEnrollment?.educationLevel || 'Undergraduate'}).
+            </p>
+          </div>
+          <Link
+            to="/eligibility"
+            className="text-xs font-bold text-[#0b2545] hover:underline flex items-center space-x-1"
+          >
+            <span>Open Full Checker</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {recommendations?.recommended?.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {recommendations.recommended.map((item) => (
+              <div
+                key={item.schemeId}
+                className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5 space-y-3 flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 inline-flex items-center space-x-1">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>Eligible</span>
+                    </span>
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">
+                      {item.schemeLevel || 'Central Government'}
+                    </span>
+                  </div>
+                  <h4 className="font-heading font-bold text-sm text-[#0b2545]">
+                    {item.name}
+                  </h4>
+                  {item.description && (
+                    <p className="text-xs text-slate-600 line-clamp-2">{item.description}</p>
+                  )}
+                  <div className="text-xs space-y-1 pt-1">
+                    <p className="font-semibold text-emerald-800">
+                      Benefits: ₹{Number(item.financialBenefits?.annualGrant || item.annualGrant || 0).toLocaleString('en-IN')}/yr
+                      {item.financialBenefits?.stipend ? ` + ₹${Number(item.financialBenefits.stipend).toLocaleString('en-IN')}/mo` : ''}
+                    </p>
+                    {item.requiredDocuments?.length > 0 && (
+                      <p className="text-slate-600">
+                        Required Docs: {item.requiredDocuments.slice(0, 3).join(', ')}
+                      </p>
+                    )}
+                    <p className="text-rose-700 font-medium">
+                      Deadline: {new Date(item.applicationDeadline).toLocaleDateString('en-IN')}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-emerald-100">
+                  <Link
+                    to={`/student/apply?schemeId=${item.schemeId}`}
+                    className="px-3.5 py-2 rounded-xl bg-[#0b2545] text-white text-xs font-bold hover:bg-[#163a66]"
+                  >
+                    Apply Now
+                  </Link>
+                  {item.officialPortalUrl && (
+                    <a
+                      href={item.officialPortalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 inline-flex items-center space-x-1"
+                    >
+                      <span>Official Portal</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+            No schemes matched your current profile filters. Please ensure your academic level, course, and manual family income are updated in your Profile.
+          </div>
+        )}
+
+        {recommendations?.otherSchemes?.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+              Other Schemes (Not Applicable to Your Current Profile)
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {recommendations.otherSchemes.slice(0, 4).map((item) => (
+                <div
+                  key={item.schemeId}
+                  className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#0b2545] line-clamp-1">{item.name}</span>
+                    <span className="inline-flex items-center space-x-1 text-[10px] font-bold text-rose-700 shrink-0">
+                      <XCircle className="w-3 h-3" />
+                      <span>Not Applicable</span>
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600">{item.reasons?.[0] || 'Criteria mismatch'}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

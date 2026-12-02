@@ -43,6 +43,17 @@ export default function ApplicationReview() {
     }
   }, [dispatch, id]);
 
+  const handleInspectDocument = async (docId) => {
+    try {
+      const res = await api.get(`/documents/${docId}/file`, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      setFeedbackError(err.response?.data?.message || 'Unable to load document securely.');
+    }
+  };
+
   const handleDocumentStatus = async (docId, newStatus) => {
     try {
       await api.put(`/verification/documents/${docId}`, {
@@ -267,15 +278,14 @@ export default function ApplicationReview() {
                     </div>
 
                     <div className="flex items-center space-x-2">
-                      <a
-                        href={`http://localhost:5000${doc.filePath}`}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => handleInspectDocument(doc._id)}
                         className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold text-[11px] flex items-center space-x-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Inspect</span>
-                      </a>
+                      </button>
 
                       <button
                         type="button"

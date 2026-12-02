@@ -24,9 +24,11 @@ export default function DocumentUpload() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const docTypes = [
+    'SC Caste Certificate',
     'ST Caste Certificate',
     'Income Certificate',
     'Previous Marksheet',
+    'College ID Card',
     'Bonafide / Admission Letter',
     'Bank Passbook / Cancelled Cheque',
     'Aadhaar Card',
@@ -34,6 +36,17 @@ export default function DocumentUpload() {
     'Fee Receipt',
     'Other Supporting Document',
   ];
+
+  const handleViewDocument = async (docId) => {
+    try {
+      const res = await api.get(`/documents/${docId}/file`, { responseType: 'blob' });
+      const blobUrl = URL.createObjectURL(res.data);
+      window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to open document securely.');
+    }
+  };
 
   const fetchDocs = async () => {
     try {
@@ -216,15 +229,14 @@ export default function DocumentUpload() {
                       {doc.remarks || 'Pending review by officer'}
                     </td>
                     <td className="p-3 text-right space-x-2">
-                      <a
-                        href={`http://localhost:5000${doc.filePath}`}
-                        target="_blank"
-                        rel="noreferrer"
+                      <button
+                        type="button"
+                        onClick={() => handleViewDocument(doc._id)}
                         className="inline-flex p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg"
                         title="View File"
                       >
                         <Eye className="w-4 h-4" />
-                      </a>
+                      </button>
                       <button
                         onClick={() => handleDelete(doc._id)}
                         className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"

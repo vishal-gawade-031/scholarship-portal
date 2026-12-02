@@ -13,6 +13,9 @@ export default function ScholarshipManagement() {
     name: '',
     code: '',
     category: 'Post-Matric',
+    schemeLevel: 'Central Government',
+    targetCategoryChoice: 'SC/ST',
+    officialPortalUrl: 'https://scholarships.gov.in/',
     description: '',
     annualGrant: 45000,
     maxIncomeLimit: 250000,
@@ -28,10 +31,17 @@ export default function ScholarshipManagement() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
+      const targetCategories =
+        newScheme.targetCategoryChoice === 'SC/ST'
+          ? ['SC', 'ST']
+          : [newScheme.targetCategoryChoice];
       await api.post('/scholarships', {
         name: newScheme.name,
         code: newScheme.code,
         category: newScheme.category,
+        schemeLevel: newScheme.schemeLevel,
+        targetCategories,
+        officialPortalUrl: newScheme.officialPortalUrl,
         description: newScheme.description,
         financialBenefits: {
           annualGrant: Number(newScheme.annualGrant),
@@ -184,6 +194,9 @@ export default function ScholarshipManagement() {
                     onChange={(e) => setNewScheme({ ...newScheme, category: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200"
                   >
+                    <option value="SC">SC</option>
+                    <option value="ST">ST</option>
+                    <option value="SC/ST">SC/ST</option>
                     <option value="Pre-Matric">Pre-Matric</option>
                     <option value="Post-Matric">Post-Matric</option>
                     <option value="Top Class Education">Top Class Education</option>
@@ -195,6 +208,40 @@ export default function ScholarshipManagement() {
                     <option value="Merit Incentive">Merit Incentive</option>
                   </select>
                 </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Target Category</label>
+                  <select
+                    value={newScheme.targetCategoryChoice}
+                    onChange={(e) => setNewScheme({ ...newScheme, targetCategoryChoice: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  >
+                    <option value="SC/ST">SC & ST</option>
+                    <option value="SC">SC Only</option>
+                    <option value="ST">ST Only</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Scheme Level</label>
+                  <select
+                    value={newScheme.schemeLevel}
+                    onChange={(e) => setNewScheme({ ...newScheme, schemeLevel: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                  >
+                    <option value="Central Government">Central Government</option>
+                    <option value="State Government">State Government</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold mb-1">Official Portal URL</label>
+                <input
+                  type="url"
+                  value={newScheme.officialPortalUrl}
+                  onChange={(e) => setNewScheme({ ...newScheme, officialPortalUrl: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200"
+                />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

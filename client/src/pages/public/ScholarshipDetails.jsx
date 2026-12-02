@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Clock,
   AlertCircle,
+  ExternalLink,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 
@@ -49,10 +50,20 @@ export default function ScholarshipDetails() {
       {/* Header Banner */}
       <div className="bg-[#0b2545] text-white rounded-3xl p-6 sm:p-10 shadow-lg relative overflow-hidden space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold px-3 py-1 rounded-full">
               {scheme.category}
             </span>
+            {scheme.schemeLevel && (
+              <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-3 py-1 rounded-full">
+                {scheme.schemeLevel}
+              </span>
+            )}
+            {scheme.targetCategories?.length > 0 && (
+              <span className="bg-blue-500/20 text-blue-200 border border-blue-500/30 text-xs font-bold px-3 py-1 rounded-full">
+                Category: {scheme.targetCategories.join(' / ')}
+              </span>
+            )}
             <span className="bg-slate-800 text-slate-300 text-xs font-mono px-3 py-1 rounded-full">
               Scheme Code: {scheme.code}
             </span>
@@ -86,7 +97,18 @@ export default function ScholarshipDetails() {
             </div>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-3">
+            {scheme.officialPortalUrl && (
+              <a
+                href={scheme.officialPortalUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-white/10 hover:bg-white/20 text-white font-semibold px-4 py-2 rounded-xl transition-colors border border-white/20 inline-flex items-center space-x-1.5"
+              >
+                <span>Official Portal</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
             <Link
               to="/eligibility"
               className="bg-white/10 hover:bg-white/20 text-white font-semibold px-4 py-2 rounded-xl transition-colors border border-white/20"

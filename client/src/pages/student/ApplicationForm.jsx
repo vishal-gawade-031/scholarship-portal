@@ -19,9 +19,15 @@ import {
   ShieldCheck,
   AlertCircle,
   FileCheck,
+  IndianRupee,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
-import IncomeVerificationWidget from '../../components/common/IncomeVerificationWidget';
+
+const formatINR = (val) => {
+  const num = Number(val);
+  if (Number.isNaN(num) || val === '') return '₹0';
+  return `₹${num.toLocaleString('en-IN')}`;
+};
 
 const buildInitialApplicationForm = (user, initialSchemeId) => {
   const profile = user?.profile || {};
@@ -29,8 +35,8 @@ const buildInitialApplicationForm = (user, initialSchemeId) => {
     fullName: user?.name || '',
     dob: profile?.dateOfBirth ? new Date(profile.dateOfBirth).toISOString().split('T')[0] : '',
     gender: profile?.gender || 'Male',
-    category: 'ST',
-    subTribe: profile?.subTribe || 'Gond',
+    category: profile?.category || user?.category || 'ST',
+    subTribe: profile?.subTribe || '',
     casteCertificateNo: profile?.casteCertificateNo || '',
     aadhaarLast4: profile?.aadhaarNumber ? profile.aadhaarNumber.slice(-4) : '',
     fatherName: profile?.fatherName || '',
@@ -43,7 +49,7 @@ const buildInitialApplicationForm = (user, initialSchemeId) => {
     state: user?.state || profile?.domicileState || '',
     pincode: profile?.currentAddress?.pincode || '',
 
-    educationLevel: 'Undergraduate',
+    educationLevel: profile?.currentEnrollment?.educationLevel || 'Undergraduate',
     institutionName: profile?.currentEnrollment?.institutionName || '',
     institutionCode: '',
     courseName: profile?.currentEnrollment?.courseName || '',
@@ -53,11 +59,11 @@ const buildInitialApplicationForm = (user, initialSchemeId) => {
     previousPercentage: '',
     passingYear: '',
 
-    annualIncome: profile?.familyAnnualIncome || 0,
+    annualIncome: profile?.familyAnnualIncome ?? '',
     incomeCertificateNo: profile?.incomeCertificateNo || '',
-    rdNumber: profile?.rdNumber || '',
-    incomeVerificationMethod: profile?.incomeVerificationMethod || 'Pending',
-    incomeVerified: Boolean(profile?.incomeVerified),
+    rdNumber: '',
+    incomeVerificationMethod: 'Manual Entry',
+    incomeVerified: false,
     isBPL: Boolean(profile?.isBPLorEWS),
     fatherOccupation: '',
     motherOccupation: '',
@@ -381,14 +387,26 @@ export default function ApplicationForm() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">ST Sub-Tribe Designation</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.subTribe}
-                  onChange={(e) => setFormData({ ...formData, subTribe: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
-                />
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Caste Category ({formData.category}) / Sub-Caste or Sub-Tribe
+                </label>
+                <div className="flex space-x-2">
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-28 px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-bold"
+                  >
+                    <option value="SC">SC</option>
+                    <option value="ST">ST</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={formData.subTribe}
+                    onChange={(e) => setFormData({ ...formData, subTribe: e.target.value })}
+                    placeholder={formData.category === 'SC' ? 'Sub-Caste (Optional)' : 'ST Sub-Tribe'}
+                    className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                  />
+                </div>
               </div>
 
               <div>
@@ -629,25 +647,58 @@ export default function ApplicationForm() {
             </div>
 
             <div className="space-y-5 text-xs">
-              <IncomeVerificationWidget
-                annualIncome={formData.annualIncome}
-                rdNumber={formData.rdNumber}
-                certificateNo={formData.incomeCertificateNo}
-                verificationMethod={formData.incomeVerificationMethod}
-                incomeVerified={formData.incomeVerified}
-                endpoint="/documents/verify-income"
-                onVerified={(v) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    annualIncome: v.annualIncome,
-                    rdNumber: v.rdNumber || '',
-                    incomeCertificateNo: v.certificateNo || prev.incomeCertificateNo,
-                    incomeVerificationMethod: v.method || 'RD Number',
-                    incomeVerified: true,
-                    incomeCertUploaded: true,
-                  }))
-                }
-              />
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center space-x-2">
+                    <IndianRupee className="w-4 h-4 text-[#0b2545]" />
+                    <span className="font-heading font-bold text-sm text-[#0b2545]">
+                      Annual Family Income Details
+                    </span>
+                  </div>
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                    {formData.annualIncome !== '' ? formatINR(formData.annualIncome) : '₹0'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Total Annual Family Income (₹) *
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      value={formData.annualIncome}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          annualIncome: e.target.value.replace(/[^0-9]/g, ''),
+                        })
+                      }
+                      placeholder="e.g., 150000"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Entered amount: <strong>{formatINR(formData.annualIncome)}</strong> (manual entry only; not auto-calculated from documents)
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      Income Certificate Number (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.incomeCertificateNo}
+                      onChange={(e) =>
+                        setFormData({ ...formData, incomeCertificateNo: e.target.value })
+                      }
+                      placeholder="Certificate reference number"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-[#0b2545] focus:outline-none font-mono"
+                    />
+                  </div>
+                </div>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
