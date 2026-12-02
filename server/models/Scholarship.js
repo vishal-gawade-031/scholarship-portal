@@ -17,6 +17,21 @@ const scholarshipSchema = new mongoose.Schema(
       type: String,
       default: 'Ministry of Tribal Affairs, Government of India',
     },
+    schemeLevel: {
+      type: String,
+      enum: ['Central Government', 'State Government'],
+      default: 'Central Government',
+    },
+    targetCategories: {
+      type: [String],
+      enum: ['SC', 'ST'],
+      default: ['ST'],
+    },
+    officialPortalUrl: {
+      type: String,
+      trim: true,
+      default: 'https://scholarships.gov.in/',
+    },
     description: {
       type: String,
       required: true,
@@ -24,6 +39,9 @@ const scholarshipSchema = new mongoose.Schema(
     category: {
       type: String,
       enum: [
+        'SC',
+        'ST',
+        'SC/ST',
         'Pre-Matric',
         'Post-Matric',
         'Top Class Education',

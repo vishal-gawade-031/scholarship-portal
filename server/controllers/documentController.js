@@ -240,3 +240,44 @@ exports.deleteDocument = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Securely serve an uploaded document only to its owner or authorized officers/admins
+// @route   GET /api/documents/:id/file
+// @access  Private
+exports.getDocumentFile = async (req, res, next) => {
+  try {
+    const document = await Document.findById(req.params.id);
+    if (!document) {
+      return res.status(404).json({
+        success: false,
+        message: 'Document not found.',
+      });
+    }
+
+    const isOwner = document.student.toString() === req.user._id.toString();
+    const isPrivileged = ['institute_officer', 'district_officer', 'admin', 'super_admin'].includes(
+      req.user.role
+    );
+
+    if (!isOwner && !isPrivileged) {
+      return res.status(403).json({
+        success: false,
+        message: 'Unauthorized access to this uploaded document.',
+      });
+    }
+
+    const diskPath = path.join(__dirname, '..', document.filePath);
+    if (!fs.existsSync(diskPath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Physical document file not found on server.',
+      });
+    }
+
+    res.setHeader('Content-Type', document.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(document.fileName)}"`);
+    return res.sendFile(diskPath);
+  } catch (error) {
+    next(error);
+  }
+};

@@ -26,8 +26,8 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Static uploads folder
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Uploaded files are served exclusively via authenticated /api/documents/:id/file endpoint
+// (Preventing unauthorized public access to student certificates)
 
 // Health Check API
 app.get('/api/health', (req, res) => {

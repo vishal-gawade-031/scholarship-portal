@@ -434,6 +434,222 @@ const seedData = async () => {
       applicationStartDate: new Date('2026-08-25T10:00:00+05:30'),
       applicationDeadline: new Date('2026-12-30T23:59:00+05:30'),
       academicYear: '2026-2027',
+      schemeLevel: 'Central Government',
+      targetCategories: ['ST'],
+      officialPortalUrl: 'https://scholarships.gov.in/',
+      isActive: true,
+    },
+    {
+      name: 'National Scholarship for SC Students',
+      code: 'NATIONAL_SC_TOP_CLASS',
+      ministry: 'Ministry of Social Justice and Empowerment, Government of India',
+      schemeLevel: 'Central Government',
+      targetCategories: ['SC'],
+      officialPortalUrl: 'https://scholarships.gov.in/',
+      category: 'SC',
+      educationLevel: ['Undergraduate', 'Postgraduate'],
+      description:
+        'Central Sector Scholarship Scheme of Top Class Education for Scheduled Caste (SC) students admitted to full-time UG/PG courses in notified premier institutions (IITs, IIMs, NITs, AIIMS, Central Universities, etc.).',
+      financialBenefits: {
+        annualGrant: 200000,
+        tuitionFeeCovered: true,
+        maintenanceAllowance: 86000,
+        booksAndStationery: 0,
+        description:
+          'Full tuition fee in Government institutes (capped at ₹2,00,000/yr in private notified institutes) + ₹86,000 academic allowance in 1st year (₹41,000/yr in subsequent years).',
+      },
+      eligibilityCriteria: {
+        targetCommunity: 'Scheduled Caste (SC)',
+        maxIncomeLimit: 800000,
+        minPercentageRequired: 50,
+        applicableStates: ['All India'],
+        conditions: [
+          'Must belong to Scheduled Caste (SC) category with valid Caste Certificate',
+          'Annual family income from all sources must not exceed ₹8.00 Lakh per annum',
+          'Admitted as a fresh full-time student in a notified premier institution (max 2 siblings per family)',
+        ],
+      },
+      requiredDocuments: [
+        'SC Caste Certificate',
+        'Income Certificate',
+        'Previous Marksheet',
+        'Bonafide / Admission Letter',
+        'Bank Passbook / Cancelled Cheque',
+        'Passport Size Photograph',
+      ],
+      applicationStartDate: new Date('2026-08-01T10:00:00+05:30'),
+      applicationDeadline: new Date('2026-12-20T23:59:00+05:30'),
+      academicYear: '2026-2027',
+      isActive: true,
+    },
+    {
+      name: 'National Scholarship for ST Students',
+      code: 'NATIONAL_ST_SCHOLARSHIP',
+      ministry: 'Ministry of Tribal Affairs, Government of India',
+      schemeLevel: 'Central Government',
+      targetCategories: ['ST'],
+      officialPortalUrl: 'https://tribal.nic.in/',
+      category: 'ST',
+      educationLevel: ['Undergraduate', 'Postgraduate'],
+      description:
+        'Central Sector National Scholarship component under MoTA supporting meritorious ST students pursuing professional degree and postgraduate courses in notified Top Class institutions across India.',
+      financialBenefits: {
+        annualGrant: 250000,
+        tuitionFeeCovered: true,
+        maintenanceAllowance: 26400,
+        booksAndStationery: 5000,
+        description:
+          '100% tuition fee in Govt institutions (capped at ₹2,50,000/yr in private institutions) + ₹2,200/month stipend + ₹3,000–₹5,000/yr books + ₹45,000 one-time computer grant.',
+      },
+      eligibilityCriteria: {
+        targetCommunity: 'Scheduled Tribe (ST)',
+        maxIncomeLimit: 600000,
+        minPercentageRequired: 55,
+        applicableStates: ['All India'],
+        conditions: [
+          'Applicant must belong to a notified Scheduled Tribe (ST) community',
+          'Annual gross family income from all sources must not exceed ₹6.00 Lakh per annum',
+          'Enrolled full-time in a notified institution for Engineering, Medicine, Management, Law, or Professional PG/UG',
+        ],
+      },
+      requiredDocuments: [
+        'ST Caste Certificate',
+        'Income Certificate',
+        'Previous Marksheet',
+        'College ID Card',
+        'Bonafide / Admission Letter',
+        'Bank Passbook / Cancelled Cheque',
+      ],
+      applicationStartDate: new Date('2026-08-05T09:00:00+05:30'),
+      applicationDeadline: new Date('2026-12-22T18:00:00+05:30'),
+      academicYear: '2026-2027',
+      isActive: true,
+    },
+    {
+      name: 'Post-Matric Scholarship for SC/ST Students',
+      code: 'POST_MATRIC_SC_ST_JOINT',
+      ministry: 'Ministry of Social Justice & Empowerment / Ministry of Tribal Affairs (NSP & State Portals)',
+      schemeLevel: 'State Government',
+      targetCategories: ['SC', 'ST'],
+      officialPortalUrl: 'https://scholarships.gov.in/',
+      category: 'SC/ST',
+      educationLevel: ['Class 11', 'Class 12', 'Diploma / Polytechnic', 'Undergraduate', 'Postgraduate', 'Ph.D'],
+      description:
+        'Centrally Sponsored & State-administered Post-Matric Scholarship providing compulsory non-refundable fee reimbursement and monthly maintenance allowance to eligible SC and ST students pursuing higher education after Class 10.',
+      financialBenefits: {
+        annualGrant: 54000,
+        tuitionFeeCovered: true,
+        maintenanceAllowance: 13500,
+        booksAndStationery: 3000,
+        description:
+          'Reimbursement of compulsory non-refundable tuition/examination fees fixed by fee committees + monthly hosteller/day-scholar maintenance allowance via DBT.',
+      },
+      eligibilityCriteria: {
+        targetCommunity: 'Scheduled Caste (SC) / Scheduled Tribe (ST)',
+        maxIncomeLimit: 250000,
+        minPercentageRequired: 45,
+        applicableStates: ['All India'],
+        conditions: [
+          'Must belong to Scheduled Caste (SC) or Scheduled Tribe (ST) category',
+          'Total annual parental/guardian income must not exceed ₹2,50,000 per annum',
+          'Passed Class 10 and pursuing recognized post-matriculation course (Class 11 to Ph.D.)',
+        ],
+      },
+      requiredDocuments: [
+        'SC Caste Certificate',
+        'ST Caste Certificate',
+        'Income Certificate',
+        'Previous Marksheet',
+        'College ID Card',
+        'Bank Passbook / Cancelled Cheque',
+      ],
+      applicationStartDate: new Date('2026-08-10T09:30:00+05:30'),
+      applicationDeadline: new Date('2026-12-28T23:59:00+05:30'),
+      academicYear: '2026-2027',
+      isActive: true,
+    },
+    {
+      name: 'Post-Matric Scholarship for SC Students (PMS-SC)',
+      code: 'POST_MATRIC_SC',
+      ministry: 'Ministry of Social Justice and Empowerment, Government of India',
+      schemeLevel: 'Central Government',
+      targetCategories: ['SC'],
+      officialPortalUrl: 'https://socialjustice.gov.in/',
+      category: 'Post-Matric',
+      educationLevel: ['Class 11', 'Class 12', 'Diploma / Polytechnic', 'Undergraduate', 'Postgraduate', 'Ph.D'],
+      description:
+        'Flagship Central Government scheme (60:40 Central-State funding via DBT) enabling Scheduled Caste students from Class 11 through Ph.D. to complete post-matriculation and professional education.',
+      financialBenefits: {
+        annualGrant: 54000,
+        tuitionFeeCovered: true,
+        maintenanceAllowance: 14400,
+        booksAndStationery: 4000,
+        description:
+          'Full compulsory non-refundable fees reimbursed + group-wise academic allowance for Hostellers and Day Scholars credited directly to Aadhaar-seeded bank account.',
+      },
+      eligibilityCriteria: {
+        targetCommunity: 'Scheduled Caste (SC)',
+        maxIncomeLimit: 250000,
+        minPercentageRequired: 45,
+        applicableStates: ['All India'],
+        conditions: [
+          'Must hold valid Scheduled Caste (SC) Certificate issued by competent authority',
+          'Annual family income must not exceed ₹2,50,000 from all sources',
+          'Pursuing recognized post-matriculation course in India',
+        ],
+      },
+      requiredDocuments: [
+        'SC Caste Certificate',
+        'Income Certificate',
+        'Previous Marksheet',
+        'College ID Card',
+        'Passport Size Photograph',
+      ],
+      applicationStartDate: new Date('2026-08-01T09:00:00+05:30'),
+      applicationDeadline: new Date('2026-12-25T23:59:00+05:30'),
+      academicYear: '2026-2027',
+      isActive: true,
+    },
+    {
+      name: 'National Fellowship and Scholarship for Higher Education of ST Students',
+      code: 'NFSHEST_ST',
+      ministry: 'Ministry of Tribal Affairs, Government of India',
+      schemeLevel: 'Central Government',
+      targetCategories: ['ST'],
+      officialPortalUrl: 'https://tribal.nic.in/',
+      category: 'Fellowship',
+      educationLevel: ['M.Phil', 'Ph.D'],
+      description:
+        'Central Sector Scheme of MoTA (Part-A National Fellowship, 750 fresh slots/year) providing monthly research fellowships, HRA, and contingency grants to ST scholars pursuing regular full-time M.Phil. and Ph.D. degrees.',
+      financialBenefits: {
+        annualGrant: 336000,
+        tuitionFeeCovered: true,
+        maintenanceAllowance: 336000,
+        booksAndStationery: 25000,
+        description:
+          'Fellowship stipend of ₹25,000/month (M.Phil) and ₹28,000/month (Ph.D) + ₹10,000–₹25,000/yr contingency + HRA as per UGC/GoI norms (no income ceiling for M.Phil/Ph.D Fellowship).',
+      },
+      eligibilityCriteria: {
+        targetCommunity: 'Scheduled Tribe (ST)',
+        maxIncomeLimit: 0,
+        minPercentageRequired: 55,
+        applicableStates: ['All India'],
+        conditions: [
+          'Must belong to Scheduled Tribe (ST) category',
+          'No family income ceiling for the M.Phil/Ph.D National Fellowship component',
+          'Admitted to regular full-time M.Phil. or Ph.D. in a recognized UGC/Central/State university',
+        ],
+      },
+      requiredDocuments: [
+        'ST Caste Certificate',
+        'Previous Marksheet',
+        'College ID Card',
+        'Passport Size Photograph',
+        'Ph.D. / M.Phil. Admission Letter',
+      ],
+      applicationStartDate: new Date('2026-08-15T10:00:00+05:30'),
+      applicationDeadline: new Date('2026-12-18T17:30:00+05:30'),
+      academicYear: '2026-2027',
       isActive: true,
     },
   ]);
@@ -554,6 +770,7 @@ const seedData = async () => {
       institution: institutions[0]._id,
       institutionName: institutions[0].name,
       courseName: 'Bachelor of Technology (Computer Science)',
+      educationLevel: 'Undergraduate',
       department: 'Computer Science and Engineering',
       currentYearOrSemester: 'Year 3 (Semester 5)',
       admissionYear: 2023,
@@ -611,6 +828,54 @@ const seedData = async () => {
 
   student2.profile = studentProfile2._id;
   await student2.save();
+
+  // Student 4 (Demo SC Student): Priya Kamble
+  const scStudent = await User.create({
+    name: 'Priya Kamble',
+    email: 'scstudent@socialjustice.gov.in',
+    password: defaultPassword,
+    role: 'student',
+    category: 'SC',
+    mobile: '9880112233',
+    district: 'Belagavi',
+    state: 'Karnataka',
+    institution: institutions[0]._id,
+  });
+
+  const scProfile = await StudentProfile.create({
+    user: scStudent._id,
+    aadhaarNumber: 'XXXX-XXXX-4410',
+    category: 'SC',
+    subTribe: 'Scheduled Caste (SC)',
+    casteCertificateNo: 'KA/SC/2025/77120',
+    dateOfBirth: new Date('2003-05-14'),
+    gender: 'Female',
+    familyAnnualIncome: 180000,
+    domicileState: 'Karnataka',
+    domicileDistrict: 'Belagavi',
+    academicDetails: [
+      {
+        level: 'Undergraduate',
+        instituteName: 'Visvesvaraya Technological University (VTU) Belagavi',
+        boardUniversity: 'VTU',
+        passingYear: 2025,
+        percentage: 79.5,
+        rollNumber: '2JI25MC001',
+      },
+    ],
+    currentEnrollment: {
+      institution: institutions[0]._id,
+      institutionName: 'Jain College of Engineering, Belagavi',
+      courseName: 'Master of Computer Applications (MCA)',
+      educationLevel: 'Postgraduate',
+      currentYearOrSemester: '3rd Semester',
+      rollNumber: '2JI25MC001',
+    },
+    isProfileComplete: true,
+  });
+
+  scStudent.profile = scProfile._id;
+  await scStudent.save();
 
   // Student 3: Amit Santhal
   const student3 = await User.create({

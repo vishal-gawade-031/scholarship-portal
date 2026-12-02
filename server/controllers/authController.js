@@ -1,6 +1,20 @@
 const jwt = require('jsonwebtoken');
+const fs = require('fs');
+const path = require('path');
 const User = require('../models/User');
 const StudentProfile = require('../models/StudentProfile');
+const Document = require('../models/Document');
+
+const cleanupUploadedFiles = (filesObj) => {
+  if (!filesObj) return;
+  Object.values(filesObj).flat().forEach((f) => {
+    if (f?.path && fs.existsSync(f.path)) {
+      try {
+        fs.unlinkSync(f.path);
+      } catch (_) {}
+    }
+  });
+};
 
 // Generate JWT token
 const generateToken = (id) => {
@@ -11,63 +25,198 @@ const generateToken = (id) => {
   );
 };
 
-// @desc    Register a new user
+// @desc    Register a new SC or ST student with profile, manual income & documents
 // @route   POST /api/auth/register
 // @access  Public
 exports.register = async (req, res, next) => {
   try {
-    const { name, email, password, role, mobile, state, district, subTribe, aadhaarNumber } = req.body;
+    const {
+      name,
+      email,
+      password,
+      mobile,
+      state,
+      district,
+      category,
+      subTribe,
+      aadhaarNumber,
+      dateOfBirth,
+      gender,
+      institutionName,
+      courseName,
+      educationLevel,
+      currentAcademicYear,
+      rollNumber,
+      familyAnnualIncome,
+    } = req.body;
 
-    // Check if user already exists
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanMobile = (mobile || '').trim();
+    const casteCategory = (category || 'ST').trim().toUpperCase();
+
+    if (!name || !cleanEmail || !password || !cleanMobile) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
-        message: 'An account with this email address already exists.',
+        message: 'Full name, email address, 10-digit mobile number, and password are required.',
       });
     }
 
-    // Strictly assign 'student' on public self-registration
-    const assignedRole = 'student';
+    if (!['SC', 'ST'].includes(casteCategory)) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Caste Category must be either SC (Scheduled Caste) or ST (Scheduled Tribe).',
+      });
+    }
 
+    if (!/^\d{10}$/.test(cleanMobile)) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Mobile number must be exactly 10 digits.',
+      });
+    }
+
+    if (password.length < 6) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long.',
+      });
+    }
+
+    if (familyAnnualIncome === undefined || familyAnnualIncome === '' || familyAnnualIncome === null) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Total Annual Family Income is required.',
+      });
+    }
+
+    const parsedIncome = Number(familyAnnualIncome);
+    if (!Number.isFinite(parsedIncome) || parsedIncome < 0) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Total Annual Family Income must be a valid non-negative number.',
+      });
+    }
+
+    // Prevent duplicate registrations using email OR mobile number
+    const existingUser = await User.findOne({
+      $or: [{ email: cleanEmail }, { mobile: cleanMobile }],
+    });
+    if (existingUser) {
+      cleanupUploadedFiles(req.files);
+      const duplicateField = existingUser.email === cleanEmail ? 'email address' : 'mobile number';
+      return res.status(400).json({
+        success: false,
+        message: `An account with this ${duplicateField} already exists.`,
+      });
+    }
+
+    // Validate mandatory 5 documents when submitted via multipart SC/ST registration
+    const files = req.files || {};
+    const requiredDocFields = [
+      { key: 'casteCertificate', type: casteCategory === 'SC' ? 'SC Caste Certificate' : 'ST Caste Certificate' },
+      { key: 'incomeCertificate', type: 'Income Certificate' },
+      { key: 'studentPhoto', type: 'Passport Size Photograph', imageOnly: true },
+      { key: 'collegeIdCard', type: 'College ID Card' },
+      { key: 'previousMarksheet', type: 'Previous Marksheet' },
+    ];
+
+    const hasAnyFiles = Object.keys(files).length > 0;
+    if (hasAnyFiles) {
+      for (const docField of requiredDocFields) {
+        const uploaded = files[docField.key]?.[0];
+        if (!uploaded) {
+          cleanupUploadedFiles(req.files);
+          return res.status(400).json({
+            success: false,
+            message: `${docField.type} is mandatory for ${casteCategory} student registration.`,
+          });
+        }
+        if (docField.imageOnly && !/^image\/(jpeg|jpg|png|webp)$/i.test(uploaded.mimetype)) {
+          cleanupUploadedFiles(req.files);
+          return res.status(400).json({
+            success: false,
+            message: 'Student Photograph must be a valid image file (JPG, JPEG, or PNG).',
+          });
+        }
+      }
+    }
+
+    // Strictly assign 'student' on public self-registration
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: cleanEmail,
       password,
-      role: assignedRole,
-      mobile,
-      state: state || 'Madhya Pradesh',
-      district: district || 'Bhopal',
+      role: 'student',
+      category: casteCategory,
+      mobile: cleanMobile,
+      state: state || 'Karnataka',
+      district: district || 'Belagavi',
     });
 
-    // If student, create linked StudentProfile
-    if (assignedRole === 'student') {
-      const studentProfile = await StudentProfile.create({
-        user: user._id,
-        subTribe: subTribe || 'Gond',
-        aadhaarNumber: aadhaarNumber || '',
-        domicileState: state || 'Madhya Pradesh',
-        domicileDistrict: district || 'Bhopal',
-        familyAnnualIncome: 0,
-        incomeVerified: false,
-        incomeVerificationMethod: 'Pending',
-      });
+    const studentProfile = await StudentProfile.create({
+      user: user._id,
+      category: casteCategory,
+      subTribe: subTribe || (casteCategory === 'SC' ? 'Scheduled Caste (SC)' : 'Scheduled Tribe (ST)'),
+      aadhaarNumber: aadhaarNumber || '',
+      dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : undefined,
+      gender: gender || undefined,
+      domicileState: state || 'Karnataka',
+      domicileDistrict: district || 'Belagavi',
+      familyAnnualIncome: parsedIncome,
+      incomeVerified: false,
+      incomeVerificationMethod: 'Pending',
+      currentEnrollment: {
+        institutionName: institutionName || '',
+        courseName: courseName || '',
+        educationLevel: educationLevel || 'Undergraduate',
+        currentYearOrSemester: currentAcademicYear || '',
+        rollNumber: rollNumber || '',
+      },
+      isProfileComplete: Boolean(institutionName && courseName && rollNumber),
+    });
 
-      user.profile = studentProfile._id;
-      await user.save();
+    user.profile = studentProfile._id;
+    await user.save();
+
+    // Save uploaded documents linked to this student account
+    const savedDocuments = [];
+    if (hasAnyFiles) {
+      for (const docField of requiredDocFields) {
+        const f = files[docField.key][0];
+        const docRecord = await Document.create({
+          student: user._id,
+          documentType: docField.type,
+          fileName: f.originalname,
+          filePath: `/uploads/${f.filename}`,
+          fileSize: f.size,
+          mimeType: f.mimetype,
+          status: 'Uploaded',
+        });
+        savedDocuments.push(docRecord);
+      }
     }
 
     res.status(201).json({
       success: true,
-      message: 'Registration successful! Please log in with your newly created credentials.',
+      message: `${casteCategory} Student Registration successful! Please log in with your newly created credentials.`,
       user: {
         _id: user._id,
         name: user.name,
         email: user.email,
+        mobile: user.mobile,
         role: user.role,
+        category: user.category,
       },
+      documentsUploaded: savedDocuments.length,
     });
   } catch (error) {
+    cleanupUploadedFiles(req.files);
     next(error);
   }
 };

@@ -4,6 +4,7 @@ const {
   getAllScholarships,
   getScholarshipById,
   checkEligibility,
+  getRecommendations,
   createScholarship,
   updateScholarship,
   deleteScholarship,
@@ -14,6 +15,7 @@ const { protect } = require('../middleware/authMiddleware');
 const { authorize } = require('../middleware/roleMiddleware');
 
 router.get('/', getAllScholarships);
+router.get('/recommendations', protect, authorize('student'), getRecommendations);
 router.post('/check-eligibility', checkEligibility);
 router.post('/verify-income', upload.single('certificate'), verifyIncomeAndCaste);
 router.get('/:id', getScholarshipById);

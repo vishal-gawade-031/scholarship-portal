@@ -14,12 +14,14 @@ const studentProfileSchema = new mongoose.Schema(
     },
     category: {
       type: String,
+      enum: ['SC', 'ST'],
+      required: true,
       default: 'ST',
     },
     subTribe: {
       type: String,
       trim: true,
-      default: 'Gond',
+      default: '',
     },
     casteCertificateNo: {
       type: String,
@@ -111,6 +113,7 @@ const studentProfileSchema = new mongoose.Schema(
       },
       institutionName: String,
       courseName: String,
+      educationLevel: String,
       department: String,
       currentYearOrSemester: String,
       admissionYear: Number,

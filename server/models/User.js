@@ -26,6 +26,11 @@ const userSchema = new mongoose.Schema(
       enum: ['student', 'institute_officer', 'district_officer', 'admin', 'super_admin'],
       default: 'student',
     },
+    category: {
+      type: String,
+      enum: ['SC', 'ST'],
+      default: 'ST',
+    },
     mobile: {
       type: String,
       trim: true,
