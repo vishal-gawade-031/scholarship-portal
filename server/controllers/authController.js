@@ -1,9 +1,14 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const User = require('../models/User');
 const StudentProfile = require('../models/StudentProfile');
 const Document = require('../models/Document');
+const Notification = require('../models/Notification');
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SAFE_USER_SELECT = '-password -resetPasswordToken -resetPasswordExpires';
 
 const cleanupUploadedFiles = (filesObj) => {
   if (!filesObj) return;
@@ -16,10 +21,10 @@ const cleanupUploadedFiles = (filesObj) => {
   });
 };
 
-// Generate JWT token
-const generateToken = (id) => {
+// Generate JWT token with tokenVersion for server-side logout invalidation
+const generateToken = (id, tokenVersion = 0) => {
   return jwt.sign(
-    { id },
+    { id, tokenVersion },
     process.env.JWT_SECRET || 'tribal_scholarship_secret_key_jwt_2026_secure',
     { expiresIn: '30d' }
   );
@@ -33,6 +38,7 @@ exports.register = async (req, res, next) => {
     const {
       name,
       email,
+      username,
       password,
       mobile,
       state,
@@ -50,15 +56,25 @@ exports.register = async (req, res, next) => {
       familyAnnualIncome,
     } = req.body;
 
-    const cleanEmail = (email || '').trim().toLowerCase();
-    const cleanMobile = (mobile || '').trim();
-    const casteCategory = (category || 'ST').trim().toUpperCase();
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const cleanUsername = typeof username === 'string' && username.trim() ? username.trim().toLowerCase() : undefined;
+    const cleanMobile = typeof mobile === 'string' ? mobile.trim() : '';
+    const casteCategory = (typeof category === 'string' ? category : 'ST').trim().toUpperCase();
 
-    if (!name || !cleanEmail || !password || !cleanMobile) {
+    if (!cleanName || !cleanEmail || !password || !cleanMobile) {
       cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
         message: 'Full name, email address, 10-digit mobile number, and password are required.',
+      });
+    }
+
+    if (!EMAIL_REGEX.test(cleanEmail)) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address.',
       });
     }
 
@@ -78,7 +94,7 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    if (password.length < 6) {
+    if (typeof password !== 'string' || password.length < 6) {
       cleanupUploadedFiles(req.files);
       return res.status(400).json({
         success: false,
@@ -86,31 +102,31 @@ exports.register = async (req, res, next) => {
       });
     }
 
-    if (familyAnnualIncome === undefined || familyAnnualIncome === '' || familyAnnualIncome === null) {
-      cleanupUploadedFiles(req.files);
-      return res.status(400).json({
-        success: false,
-        message: 'Total Annual Family Income is required.',
-      });
+    let parsedIncome = 0;
+    const hasIncomeInput = familyAnnualIncome !== undefined && familyAnnualIncome !== '' && familyAnnualIncome !== null;
+    if (hasIncomeInput) {
+      parsedIncome = Number(familyAnnualIncome);
+      if (!Number.isFinite(parsedIncome) || parsedIncome < 0) {
+        cleanupUploadedFiles(req.files);
+        return res.status(400).json({
+          success: false,
+          message: 'Total Annual Family Income must be a valid non-negative number.',
+        });
+      }
     }
 
-    const parsedIncome = Number(familyAnnualIncome);
-    if (!Number.isFinite(parsedIncome) || parsedIncome < 0) {
-      cleanupUploadedFiles(req.files);
-      return res.status(400).json({
-        success: false,
-        message: 'Total Annual Family Income must be a valid non-negative number.',
-      });
+    // Prevent duplicate registrations using email, mobile number, or username
+    const duplicateClauses = [{ email: cleanEmail }, { mobile: cleanMobile }];
+    if (cleanUsername) {
+      duplicateClauses.push({ username: cleanUsername });
     }
-
-    // Prevent duplicate registrations using email OR mobile number
-    const existingUser = await User.findOne({
-      $or: [{ email: cleanEmail }, { mobile: cleanMobile }],
-    });
+    const existingUser = await User.findOne({ $or: duplicateClauses });
     if (existingUser) {
       cleanupUploadedFiles(req.files);
-      const duplicateField = existingUser.email === cleanEmail ? 'email address' : 'mobile number';
-      return res.status(400).json({
+      let duplicateField = 'mobile number';
+      if (existingUser.email === cleanEmail) duplicateField = 'email address';
+      else if (cleanUsername && existingUser.username === cleanUsername) duplicateField = 'username';
+      return res.status(409).json({
         success: false,
         message: `An account with this ${duplicateField} already exists.`,
       });
@@ -148,8 +164,8 @@ exports.register = async (req, res, next) => {
     }
 
     // Strictly assign 'student' on public self-registration
-    const user = await User.create({
-      name: name.trim(),
+    const userPayload = {
+      name: cleanName,
       email: cleanEmail,
       password,
       role: 'student',
@@ -157,7 +173,12 @@ exports.register = async (req, res, next) => {
       mobile: cleanMobile,
       state: state || 'Karnataka',
       district: district || 'Belagavi',
-    });
+    };
+    if (cleanUsername) {
+      userPayload.username = cleanUsername;
+    }
+
+    const user = await User.create(userPayload);
 
     const studentProfile = await StudentProfile.create({
       user: user._id,
@@ -183,6 +204,15 @@ exports.register = async (req, res, next) => {
 
     user.profile = studentProfile._id;
     await user.save();
+
+    // Create a welcome notification for the newly registered user
+    await Notification.create({
+      recipient: user._id,
+      title: 'Welcome to National Tribal Scholarship Portal',
+      message: `Hello ${user.name}, your account has been created successfully. Complete your profile and explore eligible ${casteCategory} scholarship schemes.`,
+      type: 'info',
+      link: '/student/profile',
+    });
 
     // Save uploaded documents linked to this student account
     const savedDocuments = [];
@@ -226,22 +256,27 @@ exports.register = async (req, res, next) => {
 // @access  Public
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const rawIdentifier = req.body.email || req.body.username || req.body.identifier;
+    const { password } = req.body;
 
-    if (!email || !password) {
+    if (!rawIdentifier || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide both email and password.',
+        message: 'Please provide both email/username and password.',
       });
     }
 
-    // Check for user (select password explicitly)
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const cleanIdentifier = String(rawIdentifier).trim().toLowerCase();
+
+    // Check for user by email or username (select password explicitly)
+    const user = await User.findOne({
+      $or: [{ email: cleanIdentifier }, { username: cleanIdentifier }],
+    }).select('+password');
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid credentials. No user found with this email.',
+        message: 'Invalid credentials. No user found with this email or username.',
       });
     }
 
@@ -260,10 +295,10 @@ exports.login = async (req, res, next) => {
       });
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.tokenVersion ?? 0);
 
     const populatedUser = await User.findById(user._id)
-      .select('-password')
+      .select(SAFE_USER_SELECT)
       .populate('profile')
       .populate('institution');
 
@@ -278,19 +313,251 @@ exports.login = async (req, res, next) => {
   }
 };
 
+// @desc    Logout user & invalidate active tokens server-side
+// @route   POST /api/auth/logout
+// @access  Private
+exports.logout = async (req, res, next) => {
+  try {
+    await User.findByIdAndUpdate(req.user._id, { $inc: { tokenVersion: 1 } });
+    res.status(200).json({
+      success: true,
+      message: 'Logged out successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get currently logged in user
 // @route   GET /api/auth/me
 // @access  Private
 exports.getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id)
-      .select('-password')
+      .select(SAFE_USER_SELECT)
       .populate('profile')
       .populate('institution');
 
     res.status(200).json({
       success: true,
       user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update basic account details (all authenticated roles)
+// @route   PUT /api/auth/account
+// @access  Private
+exports.updateAccount = async (req, res, next) => {
+  try {
+    const userId = req.user._id;
+    const { name, mobile, state, district, username } = req.body;
+
+    const updates = {};
+    if (typeof name === 'string') {
+      const cleanName = name.trim();
+      if (!cleanName) {
+        return res.status(400).json({ success: false, message: 'Name cannot be empty.' });
+      }
+      updates.name = cleanName;
+    }
+
+    if (typeof mobile === 'string' && mobile.trim() !== '') {
+      const cleanMobile = mobile.trim();
+      if (!/^\d{10}$/.test(cleanMobile)) {
+        return res.status(400).json({ success: false, message: 'Mobile number must be exactly 10 digits.' });
+      }
+      const conflict = await User.findOne({ mobile: cleanMobile, _id: { $ne: userId } });
+      if (conflict) {
+        return res.status(409).json({ success: false, message: 'Mobile number is already linked to another account.' });
+      }
+      updates.mobile = cleanMobile;
+    }
+
+    if (typeof username === 'string' && username.trim() !== '') {
+      const cleanUsername = username.trim().toLowerCase();
+      const conflict = await User.findOne({ username: cleanUsername, _id: { $ne: userId } });
+      if (conflict) {
+        return res.status(409).json({ success: false, message: 'Username is already taken.' });
+      }
+      updates.username = cleanUsername;
+    }
+
+    if (typeof state === 'string') updates.state = state.trim();
+    if (typeof district === 'string') updates.district = district.trim();
+
+    const updatedUser = await User.findByIdAndUpdate(userId, updates, {
+      new: true,
+      runValidators: true,
+    })
+      .select(SAFE_USER_SELECT)
+      .populate('profile')
+      .populate('institution');
+
+    res.status(200).json({
+      success: true,
+      message: 'Account details updated successfully.',
+      user: updatedUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Change password for currently logged-in user
+// @route   PUT /api/auth/change-password
+// @access  Private
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password and new password are required.',
+      });
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from your current password.',
+      });
+    }
+
+    user.password = newPassword;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    await user.save();
+
+    const token = generateToken(user._id, user.tokenVersion);
+
+    res.status(200).json({
+      success: true,
+      message: 'Password updated successfully.',
+      token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Request password reset code
+// @route   POST /api/auth/forgot-password
+// @access  Public
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const rawIdentifier = req.body.email || req.body.identifier;
+    if (!rawIdentifier) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide your registered email address or username.',
+      });
+    }
+
+    const cleanIdentifier = String(rawIdentifier).trim().toLowerCase();
+    const user = await User.findOne({
+      $or: [{ email: cleanIdentifier }, { username: cleanIdentifier }],
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'No account found with that email address or username.',
+      });
+    }
+
+    // Generate 6-digit reset verification code
+    const resetCode = String(crypto.randomInt(100000, 999999));
+    const hashedCode = crypto.createHash('sha256').update(resetCode).digest('hex');
+
+    user.resetPasswordToken = hashedCode;
+    user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save({ validateBeforeSave: false });
+
+    // Local portal has no external SMTP; expose verification code only outside production
+    const responsePayload = {
+      success: true,
+      message: 'Password reset verification code generated. It is valid for 15 minutes.',
+    };
+    if (process.env.NODE_ENV !== 'production') {
+      responsePayload.demoResetCode = resetCode;
+    }
+
+    res.status(200).json(responsePayload);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Reset password with verification code
+// @route   POST /api/auth/reset-password
+// @access  Public
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const rawIdentifier = req.body.email || req.body.identifier;
+    const { resetCode, newPassword } = req.body;
+
+    if (!rawIdentifier || !resetCode || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email/username, verification code, and new password are required.',
+      });
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    const cleanIdentifier = String(rawIdentifier).trim().toLowerCase();
+    const hashedCode = crypto.createHash('sha256').update(String(resetCode).trim()).digest('hex');
+
+    const user = await User.findOne({
+      $or: [{ email: cleanIdentifier }, { username: cleanIdentifier }],
+      resetPasswordToken: hashedCode,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+resetPasswordToken +resetPasswordExpires');
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired reset verification code.',
+      });
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Password reset successful. Please sign in with your new password.',
     });
   } catch (error) {
     next(error);
@@ -306,7 +573,22 @@ exports.updateProfile = async (req, res, next) => {
     const { userUpdates, profileUpdates } = req.body;
 
     if (userUpdates) {
-      await User.findByIdAndUpdate(userId, userUpdates, { new: true, runValidators: true });
+      const allowedUserUpdates = {};
+      if (typeof userUpdates.name === 'string' && userUpdates.name.trim()) {
+        allowedUserUpdates.name = userUpdates.name.trim();
+      }
+      if (typeof userUpdates.mobile === 'string' && /^\d{10}$/.test(userUpdates.mobile.trim())) {
+        allowedUserUpdates.mobile = userUpdates.mobile.trim();
+      }
+      if (typeof userUpdates.state === 'string') allowedUserUpdates.state = userUpdates.state.trim();
+      if (typeof userUpdates.district === 'string') allowedUserUpdates.district = userUpdates.district.trim();
+      if (userUpdates.category && ['SC', 'ST'].includes(userUpdates.category)) {
+        allowedUserUpdates.category = userUpdates.category;
+      }
+
+      if (Object.keys(allowedUserUpdates).length > 0) {
+        await User.findByIdAndUpdate(userId, allowedUserUpdates, { new: true, runValidators: true });
+      }
     }
 
     if (profileUpdates) {
@@ -318,7 +600,7 @@ exports.updateProfile = async (req, res, next) => {
     }
 
     const updatedUser = await User.findById(userId)
-      .select('-password')
+      .select(SAFE_USER_SELECT)
       .populate('profile')
       .populate('institution');
 

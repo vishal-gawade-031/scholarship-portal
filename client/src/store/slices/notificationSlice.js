@@ -37,6 +37,18 @@ export const markAllNotificationsAsRead = createAsyncThunk(
   }
 );
 
+export const deleteNotification = createAsyncThunk(
+  'notifications/deleteOne',
+  async (id, { rejectWithValue }) => {
+    try {
+      await api.delete(`/notifications/${id}`);
+      return id;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to delete notification');
+    }
+  }
+);
+
 const notificationSlice = createSlice({
   name: 'notifications',
   initialState: {
@@ -47,18 +59,30 @@ const notificationSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(fetchNotifications.pending, (state) => {
+        state.isLoading = true;
+      })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        state.items = action.payload.notifications;
-        state.unreadCount = action.payload.unreadCount;
+        state.isLoading = false;
+        state.items = action.payload.notifications || [];
+        state.unreadCount = action.payload.unreadCount ?? state.items.filter((n) => !n.isRead).length;
+      })
+      .addCase(fetchNotifications.rejected, (state) => {
+        state.isLoading = false;
       })
       .addCase(markNotificationAsRead.fulfilled, (state, action) => {
         const updated = action.payload;
         state.items = state.items.map((n) => (n._id === updated._id ? updated : n));
-        state.unreadCount = Math.max(0, state.unreadCount - 1);
+        state.unreadCount = state.items.filter((n) => !n.isRead).length;
       })
       .addCase(markAllNotificationsAsRead.fulfilled, (state) => {
         state.items = state.items.map((n) => ({ ...n, isRead: true }));
         state.unreadCount = 0;
+      })
+      .addCase(deleteNotification.fulfilled, (state, action) => {
+        const deletedId = action.payload;
+        state.items = state.items.filter((n) => n._id !== deletedId);
+        state.unreadCount = state.items.filter((n) => !n.isRead).length;
       });
   },
 });

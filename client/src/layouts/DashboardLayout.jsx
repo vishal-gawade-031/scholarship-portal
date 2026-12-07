@@ -2,19 +2,19 @@ import React, { useState } from 'react';
 import { Outlet, Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import Sidebar from '../components/common/Sidebar';
-import { logout } from '../store/slices/authSlice';
-import { Menu, Bell, User as UserIcon, LogOut, ShieldCheck, Home } from 'lucide-react';
+import NotificationBell from '../components/common/NotificationBell';
+import { logoutUser } from '../store/slices/authSlice';
+import { Menu, LogOut, ShieldCheck, Home } from 'lucide-react';
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user } = useSelector((state) => state.auth);
-  const { unreadCount } = useSelector((state) => state.notifications);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
+  const handleLogout = async () => {
+    await dispatch(logoutUser());
+    navigate('/login', { replace: true });
   };
 
   const getRoleBadge = () => {
@@ -81,18 +81,7 @@ export default function DashboardLayout() {
               </Link>
 
               {/* Notifications */}
-              <Link
-                to={user?.role === 'student' ? '/student/notifications' : '#'}
-                className="relative p-2 text-slate-600 hover:text-[#0b2545] hover:bg-slate-100 rounded-full transition-colors"
-                title="Notifications"
-              >
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {unreadCount}
-                  </span>
-                )}
-              </Link>
+              <NotificationBell />
 
               {/* User Avatar */}
               <div className="flex items-center space-x-2 pl-2 border-l border-slate-200">

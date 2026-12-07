@@ -3,7 +3,12 @@ const router = express.Router();
 const {
   register,
   login,
+  logout,
   getMe,
+  updateAccount,
+  changePassword,
+  forgotPassword,
+  resetPassword,
   updateProfile,
   getDemoCredentials,
 } = require('../controllers/authController');
@@ -20,7 +25,12 @@ const registrationUploads = upload.fields([
 
 router.post('/register', registrationUploads, register);
 router.post('/login', login);
+router.post('/logout', protect, logout);
+router.post('/forgot-password', forgotPassword);
+router.post('/reset-password', resetPassword);
 router.get('/me', protect, getMe);
+router.put('/account', protect, updateAccount);
+router.put('/change-password', protect, changePassword);
 router.put('/profile', protect, updateProfile);
 router.get('/demo-credentials', getDemoCredentials);
 

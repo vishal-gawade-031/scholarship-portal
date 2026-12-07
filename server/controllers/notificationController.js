@@ -65,12 +65,45 @@ exports.markAllAsRead = async (req, res, next) => {
   }
 };
 
+// @desc    Delete a single notification for logged in user
+// @route   DELETE /api/notifications/:id
+// @access  Private
+exports.deleteNotification = async (req, res, next) => {
+  try {
+    const deleted = await Notification.findOneAndDelete({
+      _id: req.params.id,
+      recipient: req.user._id,
+    });
+
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Notification not found.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification deleted successfully.',
+      deletedId: deleted._id,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Broadcast administrative notification
 // @route   POST /api/notifications/broadcast
 // @access  Private (Admin, Super Admin)
 exports.broadcastNotification = async (req, res, next) => {
   try {
     const { title, message, targetRole } = req.body;
+    if (!title || !String(title).trim() || !message || !String(message).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Notification title and message are required.',
+      });
+    }
     const User = require('../models/User');
 
     let query = {};
@@ -82,8 +115,8 @@ exports.broadcastNotification = async (req, res, next) => {
 
     const notificationDocs = recipients.map((u) => ({
       recipient: u._id,
-      title,
-      message,
+      title: String(title).trim(),
+      message: String(message).trim(),
       type: 'info',
     }));
 

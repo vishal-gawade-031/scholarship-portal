@@ -32,6 +32,14 @@ const protect = async (req, res, next) => {
       });
     }
 
+    const tokenVersion = decoded.tokenVersion ?? 0;
+    if ((user.tokenVersion ?? 0) !== tokenVersion) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired or logged out. Please sign in again.',
+      });
+    }
+
     if (!user.isActive) {
       return res.status(403).json({
         success: false,

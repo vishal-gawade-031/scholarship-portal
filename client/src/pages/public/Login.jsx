@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser, clearAuthError } from '../../store/slices/authSlice';
+import api from '../../services/api';
 import {
   Lock,
   Mail,
@@ -12,8 +13,8 @@ import {
   CheckCircle2,
   AlertCircle,
   UserCheck,
-  Building,
-  GraduationCap,
+  KeyRound,
+  X,
 } from 'lucide-react';
 
 export default function Login() {
@@ -22,7 +23,20 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [activeTab, setActiveTab] = useState(null);
+  const [formError, setFormError] = useState('');
   const registeredMessage = location.state?.registeredMessage || '';
+
+  // Forgot Password state
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotStep, setForgotStep] = useState(1);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [demoResetCodeHint, setDemoResetCodeHint] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -35,14 +49,8 @@ export default function Login() {
   useEffect(() => {
     if (isAuthenticated && user) {
       const from = location.state?.from?.pathname;
-      if (from) {
-        navigate(from, { replace: true });
-      } else {
-        if (user.role === 'student') navigate('/student/dashboard');
-        else if (user.role === 'institute_officer' || user.role === 'district_officer')
-          navigate('/officer/dashboard');
-        else if (user.role === 'admin' || user.role === 'super_admin') navigate('/admin/dashboard');
-      }
+      const target = from && from !== '/login' && from !== '/register' ? from : '/';
+      navigate(target, { replace: true });
     }
   }, [isAuthenticated, user, navigate, location]);
 
@@ -98,6 +106,7 @@ export default function Login() {
   };
 
   const handleSelectTab = (tabKey) => {
+    setFormError('');
     setActiveTab(tabKey);
     const demo = demoAccounts[tabKey];
     if (demo) {
@@ -108,7 +117,88 @@ export default function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    dispatch(loginUser({ email, password }));
+    setFormError('');
+    const cleanIdentifier = email.trim();
+    if (!cleanIdentifier) {
+      setFormError('Please enter your Email Address or Username.');
+      return;
+    }
+    if (!password) {
+      setFormError('Please enter your password.');
+      return;
+    }
+    dispatch(loginUser({ email: cleanIdentifier, password }));
+  };
+
+  const openForgotModal = () => {
+    setShowForgotModal(true);
+    setForgotStep(1);
+    setForgotEmail(email.trim());
+    setResetCode('');
+    setDemoResetCodeHint('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setForgotError('');
+    setForgotSuccess('');
+  };
+
+  const handleRequestResetCode = async (e) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotSuccess('');
+    if (!forgotEmail.trim()) {
+      setForgotError('Please enter your registered email address or username.');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await api.post('/auth/forgot-password', { email: forgotEmail.trim() });
+      setForgotSuccess(res.data.message);
+      if (res.data.demoResetCode) {
+        setDemoResetCodeHint(res.data.demoResetCode);
+      }
+      setForgotStep(2);
+    } catch (err) {
+      setForgotError(err.response?.data?.message || 'Unable to generate reset code.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotSuccess('');
+    if (!resetCode.trim()) {
+      setForgotError('Please enter the 6-digit verification code.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setForgotError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setForgotError('New password and Confirm Password do not match.');
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const res = await api.post('/auth/reset-password', {
+        email: forgotEmail.trim(),
+        resetCode: resetCode.trim(),
+        newPassword,
+      });
+      setForgotSuccess(res.data.message);
+      setEmail(forgotEmail.trim());
+      setPassword('');
+      setTimeout(() => {
+        setShowForgotModal(false);
+      }, 1400);
+    } catch (err) {
+      setForgotError(err.response?.data?.message || 'Failed to reset password.');
+    } finally {
+      setForgotLoading(false);
+    }
   };
 
   return (
@@ -198,27 +288,27 @@ export default function Login() {
             </div>
           )}
 
-          {error && (
+          {(error || formError) && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start space-x-2 text-rose-800 text-xs">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
+              <span>{formError || error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">
-                Registered Email ID / Official Login
+                Email / Username
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
-                  placeholder="name@tribal.gov.in"
+                  placeholder="name@tribal.gov.in or username"
                 />
               </div>
             </div>
@@ -252,9 +342,13 @@ export default function Login() {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                 <span>256-Bit SSL Encrypted</span>
               </span>
-              <span className="text-[#0b2545] font-semibold cursor-pointer hover:underline">
-                Forgot Credentials?
-              </span>
+              <button
+                type="button"
+                onClick={openForgotModal}
+                className="text-[#0b2545] font-semibold hover:underline"
+              >
+                Forgot Password?
+              </button>
             </div>
 
             <button
@@ -265,19 +359,157 @@ export default function Login() {
               {isLoading ? (
                 <span>Verifying Credentials...</span>
               ) : (
-                <span>Sign In {activeTab && demoAccounts[activeTab] ? `as ${demoAccounts[activeTab].title}` : 'to Portal'}</span>
+                <span>Login {activeTab && demoAccounts[activeTab] ? `as ${demoAccounts[activeTab].title}` : 'to Portal'}</span>
               )}
             </button>
           </form>
 
           <div className="pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
-            <span>New ST Student Applicant? </span>
+            <span>Don&apos;t have an account? </span>
             <Link to="/register" className="text-[#0b2545] font-bold hover:underline">
-              Create New Registration
+              Create New Account
             </Link>
           </div>
         </div>
       </div>
+
+      {/* Forgot Password Modal */}
+      {showForgotModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 sm:p-7 space-y-5 relative">
+            <button
+              type="button"
+              onClick={() => setShowForgotModal(false)}
+              className="absolute right-4 top-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+              aria-label="Close Forgot Password Modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-[#0b2545] text-amber-400 flex items-center justify-center">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-heading font-extrabold text-[#0b2545]">
+                  Reset Your Password
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {forgotStep === 1
+                    ? 'Enter your registered email or username to get a verification code.'
+                    : 'Enter the 6-digit verification code and set a new password.'}
+                </p>
+              </div>
+            </div>
+
+            {forgotError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start space-x-2 text-rose-800 text-xs">
+                <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>{forgotError}</span>
+              </div>
+            )}
+
+            {forgotSuccess && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start space-x-2 text-emerald-800 text-xs">
+                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
+                <div>
+                  <p>{forgotSuccess}</p>
+                  {demoResetCodeHint && (
+                    <p className="mt-1 font-mono font-bold text-[#0b2545]">
+                      Verification Code: {demoResetCodeHint}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {forgotStep === 1 ? (
+              <form onSubmit={handleRequestResetCode} className="space-y-4 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Registered Email / Username
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                    placeholder="student@tribal.gov.in"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="w-full bg-[#0b2545] hover:bg-[#133b5c] text-white font-bold py-2.5 rounded-xl transition-colors"
+                >
+                  {forgotLoading ? 'Generating Code...' : 'Send Verification Code'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetPassword} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Verification Code
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                    placeholder="6-digit code"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                    placeholder="Minimum 6 characters"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={confirmNewPassword}
+                    onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0b2545] focus:outline-none"
+                    placeholder="Re-enter new password"
+                  />
+                </div>
+                <div className="flex items-center space-x-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setForgotStep(1)}
+                    className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl transition-colors"
+                  >
+                    {forgotLoading ? 'Updating Password...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

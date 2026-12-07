@@ -23,9 +23,17 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // If 401 and token expired, optionally handle logout
-    if (error.response && error.response.status === 401) {
-      // If needed, can trigger clear token
+    const reqUrl = error.config?.url || '';
+    const isAuthAttempt =
+      reqUrl.includes('/auth/login') ||
+      reqUrl.includes('/auth/register') ||
+      reqUrl.includes('/auth/forgot-password') ||
+      reqUrl.includes('/auth/reset-password');
+
+    if (error.response && error.response.status === 401 && !isAuthAttempt) {
+      localStorage.removeItem('tribal_token');
+      localStorage.removeItem('tribal_user');
+      window.dispatchEvent(new Event('tribal:unauthorized'));
     }
     return Promise.reject(error);
   }

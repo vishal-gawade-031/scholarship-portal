@@ -14,7 +14,13 @@ const appReducer = combineReducers({
 });
 
 const rootReducer = (state, action) => {
-  if (action.type === 'auth/logout' || action.type === 'auth/register/fulfilled') {
+  if (
+    action.type === 'auth/logout' ||
+    action.type === 'auth/logoutUser/fulfilled' ||
+    action.type === 'auth/logoutUser/rejected' ||
+    action.type === 'auth/getMe/rejected' ||
+    action.type === 'auth/register/fulfilled'
+  ) {
     localStorage.removeItem('tribal_token');
     localStorage.removeItem('tribal_user');
     state = {
@@ -22,6 +28,7 @@ const rootReducer = (state, action) => {
         user: null,
         token: null,
         isAuthenticated: false,
+        isCheckingAuth: false,
         isLoading: false,
         error: null,
       },

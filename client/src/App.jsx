@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import { getMe } from './store/slices/authSlice';
+import { useDispatch, useSelector } from 'react-redux';
+import { getMe, logout } from './store/slices/authSlice';
+import { fetchNotifications } from './store/slices/notificationSlice';
 
 // Layouts
 import PublicLayout from './layouts/PublicLayout';
 import DashboardLayout from './layouts/DashboardLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
-// Public Pages
+// Public / Auth & Portal Pages
 import Home from './pages/public/Home';
 import About from './pages/public/About';
 import Scholarships from './pages/public/Scholarships';
@@ -22,6 +23,7 @@ import Register from './pages/public/Register';
 import RegisterSC from './pages/public/RegisterSC';
 import RegisterST from './pages/public/RegisterST';
 import Unauthorized from './pages/public/Unauthorized';
+import AccountSettings from './pages/public/AccountSettings';
 
 // Student Pages
 import StudentDashboard from './pages/student/Dashboard';
@@ -53,31 +55,76 @@ import SystemSettings from './pages/admin/SystemSettings';
 
 export default function App() {
   const dispatch = useDispatch();
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
 
   useEffect(() => {
-    // If token exists, hydrate current session
+    // If token exists on load, verify and hydrate current session from backend
     if (localStorage.getItem('tribal_token')) {
       dispatch(getMe());
     }
   }, [dispatch]);
 
+  useEffect(() => {
+    // Load notifications whenever an authenticated user session is active
+    if (isAuthenticated && user?._id) {
+      dispatch(fetchNotifications());
+    }
+  }, [dispatch, isAuthenticated, user?._id]);
+
+  useEffect(() => {
+    const syncAuthFromStorage = () => {
+      if (!localStorage.getItem('tribal_token')) {
+        dispatch(logout());
+      }
+    };
+
+    const handleUnauthorized = () => {
+      dispatch(logout());
+    };
+
+    const handlePageShow = () => {
+      if (!localStorage.getItem('tribal_token')) {
+        dispatch(logout());
+      }
+    };
+
+    window.addEventListener('storage', syncAuthFromStorage);
+    window.addEventListener('tribal:unauthorized', handleUnauthorized);
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('storage', syncAuthFromStorage);
+      window.removeEventListener('tribal:unauthorized', handleUnauthorized);
+      window.removeEventListener('pageshow', handlePageShow);
+    };
+  }, [dispatch]);
+
   return (
     <Routes>
-      {/* Public Pages wrapped in PublicLayout */}
+      {/* Unauthenticated Auth Routes */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/scholarships" element={<Scholarships />} />
-        <Route path="/scholarships/:id" element={<ScholarshipDetails />} />
-        <Route path="/eligibility" element={<EligibilityChecker />} />
-        <Route path="/application-process" element={<ApplicationProcess />} />
-        <Route path="/faqs" element={<FAQs />} />
-        <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/register/sc" element={<RegisterSC />} />
         <Route path="/register/st" element={<RegisterST />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+      </Route>
+
+      {/* Protected Main Portal Pages (All Authenticated Users) */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/scholarships" element={<Scholarships />} />
+          <Route path="/scholarships/:id" element={<ScholarshipDetails />} />
+          <Route path="/eligibility" element={<EligibilityChecker />} />
+          <Route path="/application-process" element={<ApplicationProcess />} />
+          <Route path="/faqs" element={<FAQs />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/profile" element={<AccountSettings />} />
+          <Route path="/account-settings" element={<AccountSettings />} />
+        </Route>
       </Route>
 
       {/* Student Portal (Role: student) */}
@@ -131,22 +178,8 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* 404 Fallback */}
-      <Route
-        path="*"
-        element={
-          <div className="min-h-screen flex flex-col items-center justify-center p-4 bg-slate-50 text-center">
-            <h1 className="text-4xl font-heading font-extrabold text-[#0b2545]">404</h1>
-            <p className="text-sm text-slate-600 mt-2">The requested portal page does not exist.</p>
-            <a
-              href="/"
-              className="mt-4 px-4 py-2 bg-[#0b2545] text-white text-xs font-semibold rounded-xl"
-            >
-              Return to Portal Home
-            </a>
-          </div>
-        }
-      />
+      {/* Fallback: redirect unknown paths cleanly */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

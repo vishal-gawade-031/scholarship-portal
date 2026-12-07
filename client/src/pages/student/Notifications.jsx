@@ -5,15 +5,16 @@ import {
   fetchNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  deleteNotification,
 } from '../../store/slices/notificationSlice';
 import {
   Bell,
   CheckCircle2,
   AlertCircle,
   Info,
-  Clock,
   ExternalLink,
   CheckCheck,
+  Trash2,
 } from 'lucide-react';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 
@@ -31,6 +32,10 @@ export default function Notifications() {
 
   const handleMarkAllRead = () => {
     dispatch(markAllNotificationsAsRead());
+  };
+
+  const handleDelete = (id) => {
+    dispatch(deleteNotification(id));
   };
 
   return (
@@ -136,9 +141,18 @@ export default function Notifications() {
                         onClick={() => handleMarkRead(notif._id)}
                         className="text-[11px] text-slate-500 hover:text-slate-800 underline"
                       >
-                        Dismiss
+                        Mark as Read
                       </button>
                     )}
+
+                    <button
+                      onClick={() => handleDelete(notif._id)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      title="Delete notification"
+                      aria-label="Delete notification"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               );
